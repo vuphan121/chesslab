@@ -30,6 +30,7 @@ export interface BookItem {
   masterPDFPage?: number
   solutionPage?: number
   sourceChapterId?: string
+  bookStart?: boolean
 }
 
 export interface BookChapter {

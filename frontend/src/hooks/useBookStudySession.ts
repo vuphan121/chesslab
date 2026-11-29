@@ -13,7 +13,7 @@ import { lookupAnalysis, lookupEval } from '@/lib/lichess/lookup'
 import type { Book, BookItem, LineNote } from '@/lib/books/types'
 
 const ANALYSIS_CACHE_LIMIT = 200
-const STANDARD_START_BOOKS = new Set(['chess-structures'])
+const STANDARD_START_BOOKS = new Set(['chess-structures', 'chess-imbalances'])
 
 function toBoardState(gs: GameState, selectedSquare: Square | null): BoardState {
   const pieces: BoardState['pieces'] = {}
@@ -300,7 +300,7 @@ export function useBookStudySession() {
   }, [])
 
   const usesStandardStart = useCallback((item: BookItem): boolean => {
-    return STANDARD_START_BOOKS.has(bookIdRef.current ?? '') && !bookPositionRef.current.has(item.id)
+    return STANDARD_START_BOOKS.has(bookIdRef.current ?? '') && !item.bookStart && !bookPositionRef.current.has(item.id)
   }, [])
 
   const enterItem = useCallback(async (gid: string, item: BookItem): Promise<boolean> => {

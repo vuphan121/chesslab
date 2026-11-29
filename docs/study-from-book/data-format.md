@@ -391,3 +391,33 @@ in 99; Exercise 98 had no comparable move. Its exercise page marks White to move
 solution starts with 35...Kf5, so Black is used.
 
 Check each upload's exit code. Piping its output hides a failure.
+
+## Chess Imbalances (Flores Rios)
+
+Source: `book-sources/Chess Imbalances A Grandmaster Guide - Mauricio Flores Rios.pdf`, a digital PDF
+(881 pages): diagrams are embedded 360x360 images and moves are in the text layer. Book id
+`chess-imbalances`, 11 chapters, 86 lessons and 30 exercises. Run from the repo root:
+
+1. `python tools/book-board-parser/parse_chess_imbalances.py <pdf>` selects the first diagram of
+   each annotated game, the first diagram of each "... - Example N" section, the diagrams a chapter
+   shows before its first game, and the 30 exercises. It reads them with ChessOCR, replays the
+   printed opening moves against the diagram, and takes the side to move from the replay or from the
+   first legal move printed after the diagram. `--retry-errors` retries failed reads.
+2. `python tools/book-board-parser/split_chess_imbalances.py <pdf>` writes the chapter PDFs and
+   `study.json`. The ebook prints each solution under its question, so `chapter-11.pdf` starts with 30
+   generated question-only pages, followed by the original pages that "View solution" opens.
+3. From `backend/`: upload each chapter with `uploadbookchapter`, then
+   `go run ./cmd/importchessimbalances` (dry run; `-apply` writes to Neon).
+
+All 39 games that print their moves from move 1 replayed to the parsed diagram. A one-off
+pixel match learned from those boards agreed with ChessOCR on all 7,424 squares of the 116 boards.
+Four lessons have no printed move (chapter 1, diagrams 1, 2, 3 and 10) and default to White;
+exercise 22 asks about the position after 26.f6, so White is to move.
+
+An item with `bookStart: true` opens on its own position even in a book that normally opens on the
+standard start position.
+
+## Full book PDFs
+
+The "Full PDF" link on Book Study shows when B2 has `pdfbooks/<book id>.pdf`. Add one from
+`backend/` with `go run ./cmd/uploadpdfbook <file.pdf> <book-id>`. No code change or restart is needed.

@@ -23,6 +23,8 @@ type Item struct {
 	SolutionPage  int `json:"solutionPage,omitempty"`
 
 	SourceChapterID string `json:"sourceChapterId,omitempty"`
+
+	BookStart bool `json:"bookStart,omitempty"`
 }
 
 type Chapter struct {
