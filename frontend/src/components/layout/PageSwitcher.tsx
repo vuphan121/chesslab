@@ -6,6 +6,14 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 const ICONS: Record<string, ReactNode> = {
+  settings: (
+    <>
+      <path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0" />
+      <circle cx="16" cy="6" r="2" />
+      <circle cx="8" cy="12" r="2" />
+      <circle cx="18" cy="18" r="2" />
+    </>
+  ),
   analysis: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -35,21 +43,6 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M9 12c0-3 1.5-5 3-5s3 2 3 5" />
     </>
   ),
-  statistics: (
-    <>
-      <rect x="4" y="12" width="4" height="8" rx="1" />
-      <rect x="10" y="8" width="4" height="12" rx="1" />
-      <rect x="16" y="4" width="4" height="16" rx="1" />
-    </>
-  ),
-  settings: (
-    <>
-      <path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0" />
-      <circle cx="16" cy="6" r="2" />
-      <circle cx="8" cy="12" r="2" />
-      <circle cx="18" cy="18" r="2" />
-    </>
-  ),
 }
 
 const PAGES = [
@@ -58,9 +51,10 @@ const PAGES = [
   { href: '/book-study', label: 'Book Study', icon: 'book' },
   { href: '/puzzles', label: 'Puzzles', icon: 'puzzle' },
   { href: '/endgames', label: 'Endgames', icon: 'endgames' },
-  { href: '/statistics', label: 'Statistics', icon: 'statistics' },
-  { href: '/settings', label: 'Settings', icon: 'settings' },
 ]
+
+const SETTINGS_PATHS = ['/settings', '/statistics']
+const SETTINGS_PAGE = { href: '/settings', label: 'Settings', icon: 'settings' }
 
 function PageIcon({ name, size, color }: { name: string; size: number; color: string }) {
   return (
@@ -85,7 +79,9 @@ export default function PageSwitcher() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  const current = PAGES.find((p) => p.href === pathname) ?? PAGES.find((p) => p.href !== '/' && pathname.startsWith(p.href + '/')) ?? PAGES[0]
+  const current = SETTINGS_PATHS.includes(pathname)
+    ? SETTINGS_PAGE
+    : (PAGES.find((p) => p.href === pathname) ?? PAGES.find((p) => p.href !== '/' && pathname.startsWith(p.href + '/')) ?? PAGES[0])
 
   useEffect(() => {
     if (!open) return

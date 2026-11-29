@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useState } from 'react'
 import TopBar from '@/components/layout/TopBar'
+import SettingsTabs from '@/components/settings/SettingsTabs'
 import { pieceImagePath, useUserSettings } from '@/components/settings/UserSettingsProvider'
 import type { PieceTheme } from '@/lib/api/client'
 import { reloadBooks } from '@/lib/api/client'
@@ -70,6 +71,7 @@ export default function SettingsPage() {
   return (
     <main className="min-h-screen bg-[#e8e8e6] pb-6 sm:pb-10">
       <TopBar right={<span />} />
+      <SettingsTabs />
       <div style={{ width: 'min(1120px, calc(100vw - 32px))', margin: '0 auto' }}>
 
         <section

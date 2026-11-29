@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import TopBar from '@/components/layout/TopBar'
+import SettingsTabs from '@/components/settings/SettingsTabs'
 import { getStatistics, syncPuzzles, type StatisticsResponse } from '@/lib/api/client'
 import { ActivityLanes, Card, RatingChart, RepertoireProgress, StatTile, ThemeRatings, TroubleSpots } from '@/components/statistics/charts'
 
@@ -119,6 +120,7 @@ export default function StatisticsPage() {
   return (
     <main className="min-h-screen pb-6 sm:pb-10" style={{ background: '#e8e8e6' }}>
       <TopBar right={<span />} />
+      <SettingsTabs />
       <div style={{ width: '100%', maxWidth: 980, margin: '24px auto 0', padding: '0 clamp(12px, 4vw, 24px)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
           <h1 className="serif" style={{ fontSize: 24, fontWeight: 400 }}>Statistics</h1>
