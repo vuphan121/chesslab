@@ -9,6 +9,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"time"
 
@@ -18,10 +19,22 @@ import (
 
 type structure struct {
 	Chapters []struct {
-		Number int    `json:"number"`
+		Number    int    `json:"number"`
 		Name      string `json:"name"`
 		FirstPage int    `json:"firstPage"`
 	} `json:"chapters"`
+}
+
+type parsedExercises struct {
+	Chapter int `json:"chapter"`
+	Items   []struct {
+		Exercise       int    `json:"exercise"`
+		PiecePlacement string `json:"piecePlacement"`
+		SideToMove     string `json:"sideToMove"`
+		SourcePage     int    `json:"chapterPDFPage"`
+		MasterPDFPage  int    `json:"masterPDFPage"`
+		SolutionPage   int    `json:"solutionPage"`
+	} `json:"items"`
 }
 
 type parsedPosition struct {
@@ -64,9 +77,96 @@ func loadDotEnv(path string) {
 	}
 }
 
+func exerciseChapter(path string) (book.Chapter, error) {
+	var source parsedExercises
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return book.Chapter{}, err
+	}
+	if err := json.Unmarshal(raw, &source); err != nil {
+		return book.Chapter{}, err
+	}
+	if len(source.Items) != 100 {
+		return book.Chapter{}, fmt.Errorf("expected 100 exercises, got %d", len(source.Items))
+	}
+	chapter := book.Chapter{ID: fmt.Sprintf("ep-ch%d", source.Chapter), Number: source.Chapter, Name: "Exercises"}
+	for _, p := range source.Items {
+		if p.PiecePlacement == "" || (p.SideToMove != "w" && p.SideToMove != "b") {
+			return book.Chapter{}, fmt.Errorf("exercise %d has no placement or side to move", p.Exercise)
+		}
+		chapter.Items = append(chapter.Items, book.Item{
+			ID: fmt.Sprintf("%s-exercise-%d", chapter.ID, p.Exercise), ChapterID: chapter.ID, Type: "puzzle",
+			FEN: p.PiecePlacement + " " + p.SideToMove + " - - 0 1", SideToMove: p.SideToMove,
+			Prompt:     fmt.Sprintf("Exercise %d: answer the question in the book.", p.Exercise),
+			SourcePage: p.SourcePage, MasterPDFPage: p.MasterPDFPage, SolutionPage: p.SolutionPage,
+		})
+	}
+	return chapter, nil
+}
+
+func reportStoredDifferences(url string, next book.Book) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	store, err := db.Connect(ctx, url)
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+	rows, err := store.LoadBooks(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		stored, err := book.ParseAndValidate(row)
+		if err != nil || stored.ID != next.ID {
+			continue
+		}
+		payload, err := json.Marshal(next)
+		if err != nil {
+			return err
+		}
+		built, err := book.ParseAndValidate(payload)
+		if err != nil {
+			return err
+		}
+		chapters := map[string]book.Chapter{}
+		for _, ch := range built.Chapters {
+			chapters[ch.ID] = ch
+		}
+		for _, ch := range stored.Chapters {
+			mine, ok := chapters[ch.ID]
+			if !ok {
+				log.Printf("compare: stored chapter %q (%d items) will be removed", ch.Name, len(ch.Items))
+				continue
+			}
+			changed := 0
+			items := map[string]book.Item{}
+			for _, item := range mine.Items {
+				items[item.ID] = item
+			}
+			for _, item := range ch.Items {
+				if other, ok := items[item.ID]; !ok || !reflect.DeepEqual(item, other) {
+					changed++
+				}
+			}
+			if changed > 0 || len(ch.Items) != len(mine.Items) {
+				log.Printf("compare: chapter %q differs: %d stored, %d new, %d stored items changed", ch.Name, len(ch.Items), len(mine.Items), changed)
+			}
+			delete(chapters, ch.ID)
+		}
+		for _, ch := range chapters {
+			log.Printf("compare: new chapter %q (%d items)", ch.Name, len(ch.Items))
+		}
+		return nil
+	}
+	log.Printf("compare: %q is not stored yet", next.ID)
+	return nil
+}
+
 func main() {
 	root := flag.String("root", "../tmp/endgame100", "parser output root (structure.json, chapter-1..15)")
 	overridesPath := flag.String("overrides", "../tools/book-board-parser/work/review-endgame100/overrides.json", "review_server.py overrides (optional; diagram ids look like 3-21 = chapter-pattern)")
+	exercisesPath := flag.String("exercises", "../tmp/eg100-ex/study.json", "output of parse_endgame100_exercises.py")
 	outPath := flag.String("out", "", "also write the book JSON to this file (never touches Neon)")
 	apply := flag.Bool("apply", false, "write the book to Neon (otherwise dry run)")
 	flag.Parse()
@@ -97,7 +197,6 @@ func main() {
 
 	out := book.Book{ID: "100-endgame-patterns", Title: "100 Endgame Patterns You Must Know", Author: "Jesus de la Villa"}
 	missing, unknownSide, corrected := 0, 0, 0
-	var drillItems []book.Item
 	for _, ch := range layout.Chapters {
 		raw, err := os.ReadFile(filepath.Join(*root, fmt.Sprintf("chapter-%d", ch.Number), "positions.json"))
 		if err != nil {
@@ -148,17 +247,15 @@ func main() {
 				Prompt: fmt.Sprintf("Pattern %d: %s%s", p.Pattern, p.Title, promptSuffix), SourcePage: p.SourcePage, MasterPDFPage: p.MasterPDFPage,
 			})
 		}
-		for _, lesson := range chapter.Items {
-			drillItems = append(drillItems, book.Item{
-				ID: strings.Replace(lesson.ID, "-pattern-", "-drill-", 1), ChapterID: "ep-drill", Type: "drill",
-				FEN: lesson.FEN, SideToMove: lesson.SideToMove, Prompt: "Drill p" + lesson.Prompt[1:],
-				SourcePage: lesson.SourcePage, MasterPDFPage: lesson.MasterPDFPage, SourceChapterID: chapter.ID,
-			})
-		}
 		log.Printf("chapter %d %s: %d patterns", ch.Number, chapter.Name, len(chapter.Items))
 		out.Chapters = append(out.Chapters, chapter)
 	}
-	out.Chapters = append(out.Chapters, book.Chapter{ID: "ep-drill", Number: len(out.Chapters) + 1, Name: "Drill: play each pattern", Items: drillItems})
+	exercises, err := exerciseChapter(*exercisesPath)
+	if err != nil {
+		log.Fatalf("exercises: %v", err)
+	}
+	log.Printf("chapter %d %s: %d exercises", exercises.Number, exercises.Name, len(exercises.Items))
+	out.Chapters = append(out.Chapters, exercises)
 	payload, err := json.MarshalIndent(out, "", "  ")
 	if err != nil {
 		log.Fatal(err)
@@ -173,11 +270,16 @@ func main() {
 		}
 		log.Printf("wrote %s", *outPath)
 	}
+	url := os.Getenv("DATABASE_URL")
+	if url != "" {
+		if err := reportStoredDifferences(url, out); err != nil {
+			log.Fatalf("compare with stored book: %v", err)
+		}
+	}
 	if !*apply {
 		log.Printf("dry run only; re-run with --apply to upsert Neon")
 		return
 	}
-	url := os.Getenv("DATABASE_URL")
 	if url == "" {
 		log.Fatal("DATABASE_URL is required")
 	}

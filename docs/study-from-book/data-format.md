@@ -355,3 +355,39 @@ not change, so progress is kept. The puzzles carry no solution moves.
 Applied 2026-11-28: 164 printed labels were read and all matched; 100 were not
 readable. Exercise 22-12 has no detected solution heading and uses the page of
 exercise 22-11. Chapters 1 and 2 already ended with 12 puzzles each.
+
+## 100 Endgames You Must Know Workbook
+
+Source: `book-sources/The 100 Endgames You Must Know Workbook - Jesus de la Villa.pdf`.
+Book id `100-endgames-workbook`: 13 chapters, 300 exercises, all puzzles. Run from the repo root:
+
+1. `python tools/book-board-parser/parse_endgame_workbook.py <pdf>` finds the 300 exercise
+   boards (those with a side-to-move square; hollow is White, filled is Black), reads each
+   solution page number from the text layer and reads the boards with ChessOCR.
+   `--detect-only` skips ChessOCR. `--recognize-solutions` reads the boards reprinted in the
+   solutions chapter as a second reading.
+2. `python tools/book-board-parser/split_endgame_workbook.py <pdf>` writes `study.json` and
+   `pdf/chapter-<n>.pdf` (the chapter's pages followed by its solution pages, so
+   "View solution" jumps inside one file).
+3. From `backend/`: `go run ./cmd/uploadbookchapter ../tmp/endgame-workbook/pdf/chapter-<n>.pdf 100-endgames-workbook <n>`
+   for each chapter, then `go run ./cmd/importendgameworkbook` (dry run; `-apply` writes to Neon).
+
+Both readings matched on the pieces for all 300 positions. Exercise 91 is misprinted as Black
+to move; its question and solution show White, which `SIDE_MISPRINTS` records.
+
+## 100 Endgame Patterns: the Exercises chapter
+
+Chapter 16, "Exercises" (100 puzzles with "View solution"), replaces the earlier drill chapter.
+
+1. `python tools/book-board-parser/parse_endgame100_exercises.py <pdf>` writes
+   `tmp/eg100-ex/study.json` and `pdf/chapter-16.pdf` (master pages 775-959).
+   `--recognize-solutions` is the second reading.
+2. From `backend/`: upload `chapter-16.pdf` with `uploadbookchapter` (book
+   `100-endgame-patterns`, chapter 16), then `go run ./cmd/importendgame100` (dry run;
+   `-apply` writes). The dry run lists how the new book differs from the stored one.
+
+Both readings matched on the pieces for all 100 positions, and the author's first move is legal
+in 99; Exercise 98 had no comparable move. Its exercise page marks White to move but the
+solution starts with 35...Kf5, so Black is used.
+
+Check each upload's exit code. Piping its output hides a failure.
