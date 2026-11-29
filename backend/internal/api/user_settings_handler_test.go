@@ -19,3 +19,16 @@ func TestValidPieceTheme(t *testing.T) {
 		}
 	}
 }
+
+func TestValidBoardTheme(t *testing.T) {
+	for _, theme := range []string{"icy-sea", "wood", "orange", "blue"} {
+		if !validBoardTheme(theme) {
+			t.Errorf("validBoardTheme(%q) = false, want true", theme)
+		}
+	}
+	for _, theme := range []string{"", "green", "classic"} {
+		if validBoardTheme(theme) {
+			t.Errorf("validBoardTheme(%q) = true, want false", theme)
+		}
+	}
+}

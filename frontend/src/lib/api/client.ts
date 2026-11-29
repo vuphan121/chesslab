@@ -731,8 +731,11 @@ export function flushTodayTrainingOutbox(): Promise<void> {
 
 export type PieceTheme = 'classic' | 'glass'
 
+export type BoardTheme = 'icy-sea' | 'wood' | 'orange' | 'blue'
+
 export interface UserSettings {
   pieceTheme: PieceTheme
+  boardTheme?: BoardTheme
 }
 
 export const getUserSettings = (opts: CachedReadOptions<UserSettings> = {}): Promise<UserSettings> =>

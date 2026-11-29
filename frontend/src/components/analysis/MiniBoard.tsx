@@ -61,8 +61,8 @@ export default function MiniBoard({ fen, squareSize = 44, lastMove }: Props) {
                 style={{
                   width: squareSize,
                   height: squareSize,
-                  backgroundColor: isLastMove ? '#7ecae8' : undefined,
-                  backgroundImage: isLastMove ? undefined : "url('/board-texture.png')",
+                  backgroundColor: isLastMove ? 'var(--board-highlight, #7ecae8)' : undefined,
+                  backgroundImage: isLastMove ? undefined : "var(--board-texture, url('/board-texture.png'))",
                   backgroundSize: isLastMove ? undefined : `${textureSize}px ${textureSize}px`,
                   backgroundPosition: isLastMove
                     ? undefined

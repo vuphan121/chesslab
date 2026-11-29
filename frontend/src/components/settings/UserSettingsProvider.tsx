@@ -4,13 +4,16 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import {
   getUserSettings,
   saveUserSettings,
+  type BoardTheme,
   type PieceTheme,
   type UserSettings,
 } from '@/lib/api/client'
+import { applyBoardTheme } from '@/lib/boardThemes'
 
 interface UserSettingsContextValue {
   settings: UserSettings
   savePieceTheme: (pieceTheme: PieceTheme) => Promise<void>
+  saveBoardTheme: (boardTheme: BoardTheme) => Promise<void>
 }
 
 const DEFAULT_SETTINGS: UserSettings = { pieceTheme: 'classic' }
@@ -35,20 +38,27 @@ export default function UserSettingsProvider({ children }: { children: ReactNode
     }
   }, [])
 
-  const value = useMemo<UserSettingsContextValue>(() => ({
-    settings,
-    savePieceTheme: async (pieceTheme) => {
+  useEffect(() => {
+    applyBoardTheme(settings.boardTheme, document.documentElement)
+  }, [settings.boardTheme])
+
+  const value = useMemo<UserSettingsContextValue>(() => {
+    const save = async (next: UserSettings) => {
       const previous = settings
-      setSettings({ pieceTheme })
+      setSettings(next)
       try {
-        const saved = await saveUserSettings({ pieceTheme })
-        setSettings(saved)
+        setSettings(await saveUserSettings(next))
       } catch (error) {
         setSettings(previous)
         throw error
       }
-    },
-  }), [settings])
+    }
+    return {
+      settings,
+      savePieceTheme: (pieceTheme) => save({ ...settings, pieceTheme }),
+      saveBoardTheme: (boardTheme) => save({ ...settings, boardTheme }),
+    }
+  }, [settings])
 
   return <UserSettingsContext.Provider value={value}>{children}</UserSettingsContext.Provider>
 }

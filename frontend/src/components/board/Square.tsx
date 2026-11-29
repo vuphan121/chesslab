@@ -30,7 +30,7 @@ function Square({
   fileLabel,
 }: Props) {
   const isDark = (spriteCol + spriteRow) % 2 === 1
-  const labelColor = isDark ? 'rgba(176, 196, 216, 0.9)' : 'rgba(100, 140, 170, 0.9)'
+  const labelColor = isDark ? 'var(--board-label-on-dark, rgba(176, 196, 216, 0.9))' : 'var(--board-label-on-light, rgba(100, 140, 170, 0.9))'
   const fontSize = Math.max(9, squareSize * 0.2)
   const labelPad = squareSize * 0.04
   const isHighlighted = isSelected || isLastMove || isDragHighlight
@@ -42,8 +42,8 @@ function Square({
       style={{
         width: squareSize,
         height: squareSize,
-        backgroundColor: isHighlighted ? '#7ecae8' : undefined,
-        backgroundImage: isHighlighted ? undefined : "url('/board-texture.png')",
+        backgroundColor: isHighlighted ? 'var(--board-highlight, #7ecae8)' : undefined,
+        backgroundImage: isHighlighted ? undefined : "var(--board-texture, url('/board-texture.png'))",
         backgroundSize: isHighlighted ? undefined : `${textureSize}px ${textureSize}px`,
         backgroundPosition: isHighlighted
           ? undefined

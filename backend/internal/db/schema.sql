@@ -421,3 +421,5 @@ CREATE TABLE IF NOT EXISTS woodpecker_runs (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (username, cycle)
 );
+
+ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS board_theme TEXT NOT NULL DEFAULT 'icy-sea';

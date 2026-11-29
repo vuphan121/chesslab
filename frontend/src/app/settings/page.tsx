@@ -5,7 +5,8 @@ import { useState } from 'react'
 import TopBar from '@/components/layout/TopBar'
 import SettingsTabs from '@/components/settings/SettingsTabs'
 import { pieceImagePath, useUserSettings } from '@/components/settings/UserSettingsProvider'
-import type { PieceTheme } from '@/lib/api/client'
+import type { BoardTheme, PieceTheme } from '@/lib/api/client'
+import { BOARD_THEMES, boardThemeStyle } from '@/lib/boardThemes'
 import { reloadBooks } from '@/lib/api/client'
 import { refreshOfflineData } from '@/lib/offline/refresh'
 
@@ -17,7 +18,9 @@ const THEMES: { id: PieceTheme; name: string; description: string }[] = [
 const PREVIEW_PIECES = ['wk.png', 'wq.png', 'wn.png', 'bp.png', 'br.png']
 
 export default function SettingsPage() {
-  const { settings, savePieceTheme } = useUserSettings()
+  const { settings, savePieceTheme, saveBoardTheme } = useUserSettings()
+  const [savingBoard, setSavingBoard] = useState<BoardTheme | null>(null)
+  const [boardMessage, setBoardMessage] = useState('')
   const [saving, setSaving] = useState<PieceTheme | null>(null)
   const [message, setMessage] = useState('')
   const [refreshing, setRefreshing] = useState(false)
@@ -51,6 +54,22 @@ export default function SettingsPage() {
       setReloadMessage('Could not reload book data. Please try again.')
     } finally {
       setReloading(false)
+    }
+  }
+
+  const activeBoard = boardThemeStyle(settings.boardTheme).id
+
+  const chooseBoard = async (theme: BoardTheme) => {
+    if (theme === activeBoard || savingBoard) return
+    setSavingBoard(theme)
+    setBoardMessage('')
+    try {
+      await saveBoardTheme(theme)
+      setBoardMessage('Saved to your account')
+    } catch {
+      setBoardMessage('Could not save your setting. Please try again.')
+    } finally {
+      setSavingBoard(null)
     }
   }
 
@@ -164,6 +183,51 @@ export default function SettingsPage() {
 
           <div aria-live="polite" style={{ minHeight: 20, marginTop: 16, fontSize: 12, color: message.startsWith('Could') ? '#b3483f' : '#4d8062' }}>
             {saving ? 'Saving…' : message}
+          </div>
+        </section>
+
+        <section
+          style={{
+            width: 'min(760px, 100%)',
+            margin: '18px auto 0',
+            background: '#fff',
+            borderRadius: 14,
+            padding: 'clamp(22px, 5vw, 42px)',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.06), inset 0 0 0 1px rgba(0,0,0,0.05)',
+          }}
+        >
+          <h2 className="serif" style={{ fontSize: 32, fontWeight: 500, color: '#213744' }}>Board style</h2>
+          <p style={{ color: '#77736b', fontSize: 14, marginTop: 7, lineHeight: 1.55 }}>
+            Choose the board shown across Chesslab. This preference follows your account.
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 14, marginTop: 26 }}>
+            {BOARD_THEMES.map((theme) => {
+              const selected = activeBoard === theme.id
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  aria-pressed={selected}
+                  disabled={savingBoard !== null}
+                  onClick={() => chooseBoard(theme.id)}
+                  style={{
+                    padding: 0,
+                    overflow: 'hidden',
+                    borderRadius: 12,
+                    border: selected ? '2px solid #4a90d9' : '1px solid #ddd9d0',
+                    background: '#faf9f6',
+                    cursor: savingBoard ? 'wait' : 'pointer',
+                    boxShadow: selected ? '0 0 0 3px rgba(74,144,217,0.12)' : 'none',
+                  }}
+                >
+                  <span aria-hidden="true" style={{ display: 'block', width: '100%', aspectRatio: '1', backgroundImage: `url('${theme.texture}')`, backgroundSize: '200% 200%' }} />
+                  <span style={{ display: 'block', padding: '10px 8px', color: '#2f2d29', fontWeight: 650, fontSize: 14 }}>{theme.name}</span>
+                </button>
+              )
+            })}
+          </div>
+          <div aria-live="polite" style={{ minHeight: 20, marginTop: 16, fontSize: 12, color: boardMessage.startsWith('Could') ? '#b3483f' : '#4d8062' }}>
+            {savingBoard ? 'Saving…' : boardMessage}
           </div>
         </section>
 
