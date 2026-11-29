@@ -55,7 +55,7 @@ const ICONS: Record<string, ReactNode> = {
 const PAGES = [
   { href: '/', label: 'Analysis Board', icon: 'analysis' },
   { href: '/opening-study', label: 'Opening Study', icon: 'openings' },
-  { href: '/book-study', label: 'Study from Book', icon: 'book' },
+  { href: '/book-study', label: 'Book Study', icon: 'book' },
   { href: '/puzzles', label: 'Puzzles', icon: 'puzzle' },
   { href: '/endgames', label: 'Endgames', icon: 'endgames' },
   { href: '/statistics', label: 'Statistics', icon: 'statistics' },

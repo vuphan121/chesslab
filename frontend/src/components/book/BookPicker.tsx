@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { getBook, getBookProgress, getWoodpeckerState, listBooks } from '@/lib/api/client'
 import type { BookSummary } from '@/lib/books/types'
@@ -188,13 +188,47 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
   }
 
   const groups = groupBooks(books)
-  const selectedEntry = groups.flatMap((group) => group.books).find((entry) => entry.id === selectedId) ?? null
   const startDisabled = starting || !selectedId || (selectedId !== WOODPECKER_ID && !selectedChapterId)
+
+  const startControls = (
+    <div style={startPanelStyle}>
+      {selected && (
+        <select
+          value={selectedChapterId ?? ''}
+          onChange={(e) => setSelectedChapterId(e.target.value)}
+          aria-label="Chapter"
+          style={chapterSelectStyle}
+        >
+          {selected.chapters.map((ch) => (
+            <option key={ch.id} value={ch.id}>
+              {completedChapterIds.has(ch.id) ? '✓ ' : ''}{ch.number}. {ch.name} — {chapterProgress[ch.id]?.done ?? 0}/{chapterProgress[ch.id]?.total ?? ch.itemCount} complete
+            </option>
+          ))}
+        </select>
+      )}
+      <button
+        onClick={() => {
+          if (selectedId === WOODPECKER_ID) router.push('/book-study/woodpecker')
+          else if (selectedId && selectedChapterId) onStart(selectedId, selectedChapterId)
+        }}
+        disabled={startDisabled}
+        style={{ ...startButtonStyle, opacity: startDisabled ? 0.55 : 1, cursor: startDisabled ? 'default' : 'pointer' }}
+      >
+        {starting ? 'Starting…' : selectedId === WOODPECKER_ID ? 'Open' : 'Start studying'}
+        <span style={{ width: 30, height: 30, flexShrink: 0, borderRadius: '50%', background: '#4a90d9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
+            <path d="M3 7H11M11 7L7.5 3.5M11 7L7.5 10.5" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </button>
+      {startError && <p style={{ flexBasis: '100%', fontSize: 12, color: '#c0392b' }}>{startError}</p>}
+    </div>
+  )
 
   return (
     <div style={{ width: panelStyle.width, margin: '24px auto' }}>
       <h1 className="serif" style={{ fontSize: 'clamp(24px, 7vw, 32px)', fontWeight: 500, marginBottom: 18 }}>
-        Study from Book
+        Book Study
       </h1>
 
       <div className="lbl" style={{ color: '#8a877e', marginBottom: 8 }}>
@@ -215,57 +249,16 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
                 </svg>
               </button>
               {open && group.books.map((entry) => (
-                <BookRow key={entry.id} entry={entry} percent={percents[entry.id] ?? '…'} active={entry.id === selectedId} onSelect={() => selectBook(entry.id)} />
+                <Fragment key={entry.id}>
+                  <BookRow entry={entry} percent={percents[entry.id] ?? '…'} active={entry.id === selectedId} onSelect={() => selectBook(entry.id)} />
+                  {entry.id === selectedId && startControls}
+                </Fragment>
               ))}
             </section>
           )
         })}
       </div>
 
-      {selected && (
-        <>
-          <div className="lbl" style={{ color: '#8a877e', marginBottom: 8 }}>
-            Chapter
-          </div>
-          <div style={{ ...cardStyle, padding: '0 8px', marginBottom: 20 }}>
-            <select
-              value={selectedChapterId ?? ''}
-              onChange={(e) => setSelectedChapterId(e.target.value)}
-              aria-label="Chapter"
-              style={{ width: '100%', height: 46, fontSize: 13, fontWeight: 500, color: '#37352f', padding: '0 6px', border: 'none', background: 'transparent', cursor: 'pointer', appearance: 'auto' }}
-            >
-              {selected.chapters.map((ch) => (
-                <option key={ch.id} value={ch.id}>
-                  {completedChapterIds.has(ch.id) ? '✓ ' : ''}{ch.number}. {ch.name} — {chapterProgress[ch.id]?.done ?? 0}/{chapterProgress[ch.id]?.total ?? ch.itemCount} complete
-                </option>
-              ))}
-            </select>
-          </div>
-        </>
-      )}
-
-      {startError && <p style={{ fontSize: 12, color: '#c0392b', marginBottom: 10 }}>{startError}</p>}
-
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <button
-          onClick={() => {
-            if (selectedId === WOODPECKER_ID) router.push('/book-study/woodpecker')
-            else if (selectedId && selectedChapterId) onStart(selectedId, selectedChapterId)
-          }}
-          disabled={startDisabled}
-          style={{ ...startButtonStyle, opacity: startDisabled ? 0.55 : 1, cursor: startDisabled ? 'default' : 'pointer' }}
-        >
-          <span style={{ textAlign: 'left', minWidth: 0 }}>
-            {starting ? 'Starting…' : selectedId === WOODPECKER_ID ? 'Open' : 'Start studying'}
-            <span style={{ display: 'block', fontSize: 11.5, fontWeight: 400, color: '#b9b6ab', lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selectedEntry?.title}</span>
-          </span>
-          <span style={{ width: 34, height: 34, flexShrink: 0, borderRadius: '50%', background: '#4a90d9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="16" height="16" viewBox="0 0 14 14" fill="none">
-              <path d="M3 7H11M11 7L7.5 3.5M11 7L7.5 10.5" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-        </button>
-      </div>
     </div>
   )
 }
@@ -325,12 +318,37 @@ const rowStyle: React.CSSProperties = {
   textAlign: 'left',
 }
 
+const startPanelStyle: React.CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  justifyContent: 'flex-end',
+  gap: 10,
+  padding: '4px 14px 14px clamp(14px, calc(25vw - 80px), 44px)',
+  background: '#fbfaf7',
+}
+
+const chapterSelectStyle: React.CSSProperties = {
+  flex: '1 1 220px',
+  minWidth: 0,
+  height: 42,
+  fontSize: 13,
+  fontWeight: 500,
+  color: '#37352f',
+  padding: '0 8px',
+  border: '1px solid #e5e3dc',
+  borderRadius: 8,
+  background: '#fff',
+  cursor: 'pointer',
+  appearance: 'auto',
+}
+
 const startButtonStyle: React.CSSProperties = {
   maxWidth: '100%',
   display: 'inline-flex',
   alignItems: 'center',
-  gap: 16,
-  padding: '8px 8px 8px 20px',
+  gap: 14,
+  padding: '6px 6px 6px 18px',
   border: 'none',
   borderRadius: 999,
   background: '#1c1b18',
