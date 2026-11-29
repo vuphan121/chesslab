@@ -29,7 +29,7 @@ const MATERIAL_GAP = 8
 export default function BookStudyPage() {
   const {
     phase, book, loadError, loading, flatItems, current, boardState,
-    busy, moveError, flipped, toggleFlipped, toggleSideToMove, showingBookPosition, toggleStartPosition, standardStartBook, lineNotes, solutionShown, revealSolution, puzzleFeedback, analysisEnabled, analysis, barAnalysis, analysisIsCurrent, analysisLoading, toggleAnalysis, completedItemIds, bookmarkedItemIds, completionBusy, completionError, markCurrentComplete, toggleCurrentBookmark, currentPly, canStepBack, canStepForward,
+    busy, moveError, flipped, toggleFlipped, toggleSideToMove, showingBookPosition, toggleStartPosition, standardStartBook, lineNotes, solutionShown, revealSolution, puzzleFeedback, analysisEnabled, analysis, barAnalysis, analysisIsCurrent, analysisLoading, toggleAnalysis, completedItemIds, completionBusy, completionError, markCurrentComplete, currentPly, canStepBack, canStepForward,
     stepBack, stepForward, loadStart, goToIndex, goToMove, selectSquare,
     move, legalMovesFor, restart,
     moveEvals, savedLine, deleteMove, promoteMove, restoreSavedLine,
@@ -125,7 +125,7 @@ export default function BookStudyPage() {
       <div style={{ ...topWrap, background: '#e8e8e6', marginTop: 24 }}>
         <div style={{ display: 'grid', gridTemplateColumns: isNarrow ? '1fr' : sidebarsHidden ? `${centerWidth}px` : `${SECTIONS_WIDTH}px ${centerWidth}px ${PDF_WIDTH}px`, gap: COLUMN_GAP, alignItems: 'stretch', paddingLeft: sidebarsHidden && !isNarrow ? sideExtras : 0 }}>
           {!(sidebarsHidden && !isNarrow) && <aside style={{ height: isNarrow ? 260 : frameHeight, minHeight: 0, order: isNarrow ? 1 : undefined, display: 'flex', flexDirection: 'column' }}>
-            <ChapterSections items={chapterItems} startIndex={chapterStartIndex} activeItemId={current.item.id} completedItemIds={completedItemIds} bookmarkedItemIds={bookmarkedItemIds} busy={busy} onSelect={goToIndex} />
+            <ChapterSections items={chapterItems} startIndex={chapterStartIndex} activeItemId={current.item.id} completedItemIds={completedItemIds} busy={busy} onSelect={goToIndex} />
           </aside>}
 
           <section style={{ width: isNarrow ? '100%' : centerWidth, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-start', order: isNarrow ? 2 : undefined }}>
@@ -133,7 +133,6 @@ export default function BookStudyPage() {
               <button onClick={toggleSideToMove} disabled={busy} title="Switch whose move it is (resets the position)" style={{ fontSize: 14, fontWeight: 700, color: '#37352f', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>{boardState.turn === 'w' ? 'White' : 'Black'} to move ⇄</button>
               <div style={{ display: 'flex', gap: 7 }}>
                 {standardStartBook && !isDrill && !current.item.bookStart && <button onClick={toggleStartPosition} disabled={busy} title={showingBookPosition ? 'Reset the board to the standard starting position' : "Set up the book's exercise position"} style={{ ...analysisButton, background: showingBookPosition ? '#e8f3fd' : '#fff', color: showingBookPosition ? '#2f6db0' : '#77746c' }}>{showingBookPosition ? 'Start position' : 'Book position'}</button>}
-                <button onClick={toggleCurrentBookmark} title="Save this section" style={{ ...analysisButton, background: bookmarkedItemIds.has(current.item.id) ? '#fff5df' : '#fff', color: bookmarkedItemIds.has(current.item.id) ? '#a46b15' : '#77746c', borderColor: bookmarkedItemIds.has(current.item.id) ? '#edd9ae' : '#dbe8f4' }}>{bookmarkedItemIds.has(current.item.id) ? '★ Saved' : '☆ Save'}</button>
                 <button onClick={markCurrentComplete} disabled={completionBusy || completedItemIds.has(current.item.id)} style={{ ...completeButton, background: completedItemIds.has(current.item.id) ? '#e5f6eb' : '#fff', color: completedItemIds.has(current.item.id) ? '#25864d' : '#427e59', borderColor: completedItemIds.has(current.item.id) ? '#b9e5c8' : '#d6e8dd' }}>
                   {completedItemIds.has(current.item.id) ? '✓ Complete' : completionBusy ? 'Saving…' : 'Mark complete'}
                 </button>

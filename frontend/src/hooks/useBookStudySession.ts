@@ -79,7 +79,6 @@ export function useBookStudySession() {
   const [savingLine, setSavingLine] = useState(false)
   const [saveNote, setSaveNote] = useState<string | null>(null)
   const [completedItemIds, setCompletedItemIds] = useState<Set<string>>(() => new Set())
-  const [bookmarkedItemIds, setBookmarkedItemIds] = useState<Set<string>>(() => new Set())
   const [completionBusy, setCompletionBusy] = useState(false)
   const [completionError, setCompletionError] = useState<string | null>(null)
 
@@ -418,11 +417,6 @@ export function useBookStudySession() {
         bookIdRef.current = b.id
         bookPositionRef.current = new Set()
         setCompletedItemIds(new Set(progress.done))
-        try {
-          setBookmarkedItemIds(new Set(JSON.parse(localStorage.getItem(`chesslab.book-bookmarks.${bookId}`) ?? '[]')))
-        } catch {
-          setBookmarkedItemIds(new Set())
-        }
         const items = b.chapters.flatMap((c) => c.items)
         if (items.length === 0) {
           setLoadError('This book has no study items yet.')
@@ -774,17 +768,6 @@ export function useBookStudySession() {
     }
   }, [book, current, completionBusy, completedItemIds])
 
-  const toggleCurrentBookmark = useCallback(() => {
-    if (!book || !current) return
-    const next = new Set(bookmarkedItemIds)
-    if (next.has(current.item.id)) next.delete(current.item.id)
-    else next.add(current.item.id)
-    try {
-      localStorage.setItem(`chesslab.book-bookmarks.${book.id}`, JSON.stringify([...next]))
-    } catch {}
-    setBookmarkedItemIds(next)
-  }, [book, current, bookmarkedItemIds])
-
   const restart = useCallback(() => {
     moveReqId.current++
     analysisReqId.current++
@@ -806,7 +789,6 @@ export function useBookStudySession() {
     setSaveNote(null)
     analysisCacheRef.current = new Map()
     setCompletedItemIds(new Set())
-    setBookmarkedItemIds(new Set())
     setCompletionError(null)
   }, [])
 
@@ -847,11 +829,9 @@ export function useBookStudySession() {
     saveCurrentLine,
     restoreSavedLine,
     completedItemIds,
-    bookmarkedItemIds,
     completionBusy,
     completionError,
     markCurrentComplete,
-    toggleCurrentBookmark,
     currentPly: currentTreeInfo.ply,
     canStepBack: currentTreeInfo.canBack,
     canStepForward: currentTreeInfo.canForward,
