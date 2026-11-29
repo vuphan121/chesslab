@@ -1,8 +1,9 @@
 'use client'
 
 import { Fragment, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { getBook, getBookProgress, getWoodpeckerState, listBooks } from '@/lib/api/client'
+import { getBook, getBookProgress, getWoodpeckerState, listBooks, listPdfBooks } from '@/lib/api/client'
 import type { BookSummary } from '@/lib/books/types'
 
 const WOODPECKER_ID = 'woodpecker'
@@ -79,6 +80,13 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
   const [chapterProgress, setChapterProgress] = useState<Record<string, { done: number; total: number }>>({})
   const [percents, setPercents] = useState<Record<string, string>>({})
   const [openCategories, setOpenCategories] = useState<Set<string>>(() => new Set())
+  const [fullPdfIds, setFullPdfIds] = useState<Set<string>>(() => new Set())
+
+  useEffect(() => {
+    listPdfBooks()
+      .then((list) => setFullPdfIds(new Set(list.map((pdf) => pdf.id))))
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     listBooks()
@@ -250,7 +258,7 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
               </button>
               {open && group.books.map((entry) => (
                 <Fragment key={entry.id}>
-                  <BookRow entry={entry} percent={percents[entry.id] ?? '…'} active={entry.id === selectedId} onSelect={() => selectBook(entry.id)} />
+                  <BookRow entry={entry} percent={percents[entry.id] ?? '…'} active={entry.id === selectedId} hasFullPdf={fullPdfIds.has(entry.id)} onSelect={() => selectBook(entry.id)} />
                   {entry.id === selectedId && startControls}
                 </Fragment>
               ))}
@@ -263,9 +271,10 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
   )
 }
 
-function BookRow({ entry, percent, active, onSelect }: { entry: BookEntry; percent: string; active: boolean; onSelect: () => void }) {
+function BookRow({ entry, percent, active, hasFullPdf, onSelect }: { entry: BookEntry; percent: string; active: boolean; hasFullPdf: boolean; onSelect: () => void }) {
   return (
-    <button onClick={onSelect} aria-pressed={active} style={rowStyle}>
+    <div style={rowStyle}>
+    <button onClick={onSelect} aria-pressed={active} style={rowSelectStyle}>
       <span style={{ width: 18, height: 18, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', border: active ? '1.5px solid #4a90d9' : '1.5px solid #cfccc2', background: active ? '#4a90d9' : 'transparent' }}>
         {active && (
           <svg width="9" height="7" viewBox="0 0 10 8" fill="none">
@@ -277,8 +286,12 @@ function BookRow({ entry, percent, active, onSelect }: { entry: BookEntry; perce
         <span style={{ display: 'block', fontSize: 13.5, color: '#1c1b18' }}>{entry.title}</span>
         <span style={{ display: 'block', fontSize: 11.5, color: '#8a877e', marginTop: 1 }}>{entry.author}</span>
       </span>
-      <span title="Completed" style={{ flexShrink: 0, fontSize: 12.5, fontWeight: 600, color: '#6a675f', fontVariantNumeric: 'tabular-nums' }}>{percent}</span>
     </button>
+    {active && hasFullPdf && (
+      <Link href={`/book-study/pdf/${entry.id}`} className="tap" style={fullPdfStyle}>Full PDF</Link>
+    )}
+    <span title="Completed" style={{ flexShrink: 0, fontSize: 12.5, fontWeight: 600, color: '#6a675f', fontVariantNumeric: 'tabular-nums' }}>{percent}</span>
+    </div>
   )
 }
 
@@ -308,14 +321,39 @@ const rowStyle: React.CSSProperties = {
   width: '100%',
   display: 'flex',
   alignItems: 'center',
-  gap: 12,
-  padding: '10px 14px',
+  gap: 10,
+  paddingRight: 14,
   background: '#fbfaf7',
-  border: 'none',
   borderTop: '0.5px solid #eeece6',
+}
+
+const rowSelectStyle: React.CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  display: 'flex',
+  alignItems: 'center',
+  gap: 12,
+  padding: '10px 0 10px 14px',
+  background: 'none',
+  border: 'none',
   cursor: 'pointer',
   font: 'inherit',
   textAlign: 'left',
+}
+
+const fullPdfStyle: React.CSSProperties = {
+  flexShrink: 0,
+  display: 'inline-flex',
+  alignItems: 'center',
+  fontSize: 11.5,
+  fontWeight: 600,
+  color: '#2f6db0',
+  background: '#f2f8fd',
+  border: '1px solid #d7e7f6',
+  borderRadius: 6,
+  padding: '5px 9px',
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
 }
 
 const startPanelStyle: React.CSSProperties = {

@@ -174,7 +174,7 @@ export function PdfViewer({ data, error: loadError, title, startPage, targetKey,
   return (
     <section style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: '#e8e8e6' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '8px 14px', background: '#fff', borderBottom: '1px solid #efeee9' }}>
-        <span style={{ flex: 1, minWidth: 120, fontSize: 13, fontWeight: 600, color: '#37352f', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+        <span style={{ flex: 1, minWidth: 70, fontSize: 13, fontWeight: 600, color: '#37352f', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
         <button type="button" style={buttonStyle} disabled={!doc || page <= 1} onClick={() => goTo(page - 1)} aria-label="Previous page">‹</button>
         <form onSubmit={(event) => { event.preventDefault(); submitDraft() }} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
           <input

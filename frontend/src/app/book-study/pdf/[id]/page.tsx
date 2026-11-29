@@ -3,15 +3,16 @@
 import { use, useEffect, useState } from 'react'
 import TopBar from '@/components/layout/TopBar'
 import PdfReader from '@/components/book/PdfReader'
-import { listPdfBooks } from '@/lib/api/client'
+import { listBooks, listPdfBooks } from '@/lib/api/client'
 
 export default function PdfBookPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const [title, setTitle] = useState('')
 
   useEffect(() => {
-    listPdfBooks()
-      .then((books) => setTitle(books.find((b) => b.id === id)?.title ?? ''))
+    listBooks()
+      .then(async (books) => books.find((b) => b.id === id)?.title ?? (await listPdfBooks()).find((b) => b.id === id)?.title ?? '')
+      .then(setTitle)
       .catch(() => {})
   }, [id])
 
