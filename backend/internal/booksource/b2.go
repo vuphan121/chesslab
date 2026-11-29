@@ -26,6 +26,10 @@ type Reader interface {
 	Open(ctx context.Context, objectKey string) (io.ReadCloser, error)
 }
 
+type Versioner interface {
+	Version(ctx context.Context, objectKey string) (string, error)
+}
+
 type B2Config struct {
 	KeyID          string
 	ApplicationKey string
@@ -73,6 +77,28 @@ func NewB2(cfg B2Config) (*B2, error) {
 }
 
 func (b *B2) Open(ctx context.Context, objectKey string) (io.ReadCloser, error) {
+	resp, err := b.fetchObject(ctx, http.MethodGet, objectKey)
+	if err != nil {
+		return nil, err
+	}
+	return resp.Body, nil
+}
+
+func (b *B2) Version(ctx context.Context, objectKey string) (string, error) {
+	resp, err := b.fetchObject(ctx, http.MethodHead, objectKey)
+	if err != nil {
+		return "", err
+	}
+	resp.Body.Close()
+	for _, name := range []string{"X-Bz-File-Id", "X-Bz-Content-Sha1", "X-Bz-Upload-Timestamp"} {
+		if value := resp.Header.Get(name); value != "" && value != "none" {
+			return value, nil
+		}
+	}
+	return "", nil
+}
+
+func (b *B2) fetchObject(ctx context.Context, method, objectKey string) (*http.Response, error) {
 	if !safeObjectKey(objectKey) {
 		return nil, fmt.Errorf("invalid B2 object key")
 	}
@@ -80,7 +106,7 @@ func (b *B2) Open(ctx context.Context, objectKey string) (io.ReadCloser, error) 
 	if err != nil {
 		return nil, err
 	}
-	resp, err := b.download(ctx, auth, objectKey)
+	resp, err := b.download(ctx, method, auth, objectKey)
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +116,7 @@ func (b *B2) Open(ctx context.Context, objectKey string) (io.ReadCloser, error) 
 		if err != nil {
 			return nil, err
 		}
-		resp, err = b.download(ctx, auth, objectKey)
+		resp, err = b.download(ctx, method, auth, objectKey)
 		if err != nil {
 			return nil, err
 		}
@@ -103,12 +129,12 @@ func (b *B2) Open(ctx context.Context, objectKey string) (io.ReadCloser, error) 
 		defer resp.Body.Close()
 		return nil, fmt.Errorf("download B2 chapter: %s", resp.Status)
 	}
-	return resp.Body, nil
+	return resp, nil
 }
 
-func (b *B2) download(ctx context.Context, auth authorizeResponse, objectKey string) (*http.Response, error) {
+func (b *B2) download(ctx context.Context, method string, auth authorizeResponse, objectKey string) (*http.Response, error) {
 	downloadURL := strings.TrimRight(auth.APIInfo.StorageAPI.DownloadURL, "/") + "/file/" + url.PathEscape(b.bucket) + "/" + escapeObjectPath(objectKey)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
+	req, err := http.NewRequestWithContext(ctx, method, downloadURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create B2 download request: %w", err)
 	}

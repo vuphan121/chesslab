@@ -1,12 +1,9 @@
 package api
 
 import (
-	"errors"
-	"io"
 	"net/http"
 
 	"github.com/chesslab/backend/internal/book"
-	"github.com/chesslab/backend/internal/booksource"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -58,20 +55,7 @@ func (h *Handler) GetBookChapterPDF(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "book storage is not configured", http.StatusServiceUnavailable)
 		return
 	}
-	f, err := h.bookSource.Open(r.Context(), objectKey)
-	if err != nil {
-		if errors.Is(err, booksource.ErrNotFound) {
-			http.Error(w, "book chapter PDF not available", http.StatusNotFound)
-			return
-		}
-		http.Error(w, "book chapter PDF temporarily unavailable", http.StatusBadGateway)
-		return
-	}
-	defer f.Close()
-	w.Header().Set("Content-Type", "application/pdf")
-	w.Header().Set("Content-Disposition", "inline; filename=\"chapter.pdf\"")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	_, _ = io.Copy(w, f)
+	h.servePDF(w, r, objectKey, pdfMessages{filename: "chapter.pdf", notFound: "book chapter PDF not available", unavailable: "book chapter PDF temporarily unavailable"})
 }
 
 func toBookSummary(b *book.Book) BookSummaryJSON {

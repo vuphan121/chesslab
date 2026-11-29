@@ -49,6 +49,29 @@ func TestB2OpenStreamsOnlyRequestedObject(t *testing.T) {
 	}
 }
 
+func TestB2VersionUsesHeadAndFileID(t *testing.T) {
+	var method string
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/authorize" {
+			io.WriteString(w, `{"authorizationToken":"download-token","apiInfo":{"storageApi":{"downloadUrl":"`+server.URL+`"}}}`)
+			return
+		}
+		method = r.Method
+		w.Header().Set("X-Bz-File-Id", "file-7")
+	}))
+	defer server.Close()
+
+	b2, err := NewB2(B2Config{KeyID: "id", ApplicationKey: "secret", Bucket: "chessbook", HTTPClient: server.Client(), AuthorizeURL: server.URL + "/authorize"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	version, err := b2.Version(context.Background(), "books/example/chapter-1.pdf")
+	if err != nil || version != "file-7" || method != http.MethodHead {
+		t.Fatalf("version = %q, method = %q, err = %v", version, method, err)
+	}
+}
+
 func TestB2OpenRejectsUnsafeObjectKey(t *testing.T) {
 	b2, err := NewB2(B2Config{KeyID: "id", ApplicationKey: "secret", Bucket: "chessbook"})
 	if err != nil {

@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { useState } from 'react'
+import SavedPdfs from '@/components/settings/SavedPdfs'
 import TopBar from '@/components/layout/TopBar'
 import SettingsTabs from '@/components/settings/SettingsTabs'
 import { pieceImagePath, useUserSettings } from '@/components/settings/UserSettingsProvider'
@@ -284,6 +285,7 @@ export default function SettingsPage() {
           <div aria-live="polite" style={{ minHeight: 20, marginTop: 14, fontSize: 12, color: reloadMessage.startsWith('Could') ? '#b3483f' : '#4d8062' }}>
             {reloadMessage}
           </div>
+          <SavedPdfs />
         </section>
 
         <p className="mono" style={{ width: 'min(760px, 100%)', margin: '14px auto 0', fontSize: 12, color: '#8a867e' }}>

@@ -2,6 +2,7 @@ import type { Color, MoveNode, PieceType } from '@/lib/chess/types'
 import type { Repertoire, RepertoireSummary } from '@/lib/trainer/types'
 import type { Book, BookSummary } from '@/lib/books/types'
 import { getToken, setToken, clearToken } from '@/lib/auth/token'
+import { fetchPdfWithCache } from '@/lib/books/pdfCache'
 import { ApiError, isRetryable } from '@/lib/offline/errors'
 import { cacheFirst, deleteCache, dropCachedRepertoiresExcept, enqueue, listOutbox, networkFirst, readCache, refreshCache, removeOutboxItem, writeCache } from '@/lib/offline/cache'
 import { isMobileOfflineDevice } from '@/lib/offline/device'
@@ -249,12 +250,16 @@ export const reloadBooks = (): Promise<{ books: number }> => request('/api/books
 
 export const getBook = (id: string): Promise<Book> => request(`/api/books/${id}`)
 
-export const getBookChapterPDF = async (id: string, chapterId: string): Promise<Blob> => {
-  const res = await apiFetch(`${API}/api/books/${encodeURIComponent(id)}/chapters/${encodeURIComponent(chapterId)}/source.pdf`, { headers: authHeader() })
-  if (res.status === 401) clearToken()
-  if (!res.ok) throw new Error((await res.text()) || res.statusText)
-  return res.blob()
+function fetchPdf(url: string): Promise<Blob> {
+  return fetchPdfWithCache(url, async (headers, signal) => {
+    const res = await apiFetch(url, { headers: { ...authHeader(), ...headers }, cache: 'no-store', signal })
+    if (res.status === 401) clearToken()
+    return res
+  })
 }
+
+export const getBookChapterPDF = (id: string, chapterId: string): Promise<Blob> =>
+  fetchPdf(`${API}/api/books/${encodeURIComponent(id)}/chapters/${encodeURIComponent(chapterId)}/source.pdf`)
 
 export interface GetBookProgressResponse {
   done: string[]
@@ -844,9 +849,5 @@ export interface PdfBookSummary {
 
 export const listPdfBooks = (): Promise<PdfBookSummary[]> => request('/api/pdf-books')
 
-export const getPdfBook = async (id: string): Promise<ArrayBuffer> => {
-  const res = await apiFetch(`${API}/api/pdf-books/${encodeURIComponent(id)}/source.pdf`, { headers: authHeader() })
-  if (res.status === 401) clearToken()
-  if (!res.ok) throw new Error((await res.text()) || res.statusText)
-  return res.arrayBuffer()
-}
+export const getPdfBook = async (id: string): Promise<ArrayBuffer> =>
+  (await fetchPdf(`${API}/api/pdf-books/${encodeURIComponent(id)}/source.pdf`)).arrayBuffer()

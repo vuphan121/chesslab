@@ -421,3 +421,13 @@ standard start position.
 
 The "Full PDF" link on Book Study shows when B2 has `pdfbooks/<book id>.pdf`. Add one from
 `backend/` with `go run ./cmd/uploadpdfbook <file.pdf> <book-id>`. No code change or restart is needed.
+
+## PDF caching
+
+Chapter PDFs and full book PDFs are saved in the browser (Cache Storage, `pdf-files-v1`). The server
+tags each response with the B2 file id (`ETag`, `Cache-Control: private, no-cache`). On every open
+the app sends `If-None-Match`; the server asks B2 with a HEAD request and answers 304 without
+downloading the file when it is unchanged. Re-uploading a PDF under the same name changes the tag,
+so the new file is fetched on the next open. A saved copy lasts at most 24 hours from its download
+(a 304 does not extend it). After that it is not used, even offline, and is deleted the next time
+the app loads, opens a PDF or shows the saved size. Settings shows the saved size and can clear it.

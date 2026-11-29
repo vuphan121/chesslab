@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect } from 'react'
+import { pruneExpiredPdfs } from '@/lib/books/pdfCache'
 
 export default function ServiceWorkerRegister() {
   useEffect(() => {
+    void pruneExpiredPdfs()
     if (!('serviceWorker' in navigator)) return
 
     if (process.env.NODE_ENV !== 'production') {

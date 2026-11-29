@@ -1,8 +1,6 @@
 package api
 
 import (
-	"errors"
-	"io"
 	"net/http"
 	"regexp"
 	"sort"
@@ -78,18 +76,5 @@ func (h *Handler) GetPDFBook(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "book storage is not configured", http.StatusServiceUnavailable)
 		return
 	}
-	f, err := h.bookSource.Open(r.Context(), objectKey)
-	if err != nil {
-		if errors.Is(err, booksource.ErrNotFound) {
-			http.Error(w, "pdf book not found", http.StatusNotFound)
-			return
-		}
-		http.Error(w, "pdf book temporarily unavailable", http.StatusBadGateway)
-		return
-	}
-	defer f.Close()
-	w.Header().Set("Content-Type", "application/pdf")
-	w.Header().Set("Content-Disposition", "inline; filename=\"book.pdf\"")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	_, _ = io.Copy(w, f)
+	h.servePDF(w, r, objectKey, pdfMessages{filename: "book.pdf", notFound: "pdf book not found", unavailable: "pdf book temporarily unavailable"})
 }
