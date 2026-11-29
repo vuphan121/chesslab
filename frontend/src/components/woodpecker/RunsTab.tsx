@@ -12,7 +12,7 @@ import {
   type WoodpeckerRun,
   type WoodpeckerState,
 } from '@/lib/api/client'
-import { buttonStyle, cardStyle, formatDuration, inputStyle, primaryButtonStyle, runLabel, solveRate } from './format'
+import { buttonStyle, cardStyle, formatDuration, inputStyle, primaryButtonStyle, runLabel, runProgress, solveRate } from './format'
 
 type Dialog = 'new' | 'adjust' | null
 
@@ -39,7 +39,7 @@ export default function RunsTab({ onTrain }: { onTrain: (puzzle?: number) => voi
 
   const current = runs && state ? runs.find((r) => r.cycle === state.cycle) ?? null : null
   const total = state?.total ?? 0
-  const done = current?.done ?? 0
+  const progress = current ? runProgress(current) : null
 
   return (
     <div style={{ width: 'min(760px, calc(100vw - 32px))', margin: '16px auto 32px', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -66,15 +66,14 @@ export default function RunsTab({ onTrain }: { onTrain: (puzzle?: number) => voi
           </div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8, marginTop: 14 }}>
-          <Metric label="Done" value={`${done} / ${total}`} />
+          <Metric label="Current puzzle" value={state ? `${state.next} / ${total}` : '–'} />
           <Metric label="Solved" value={current ? `${solveRate(current)}%` : '–'} />
           <Metric label="Avg time" value={current && current.avgMs ? formatDuration(current.avgMs) : '–'} />
           <Metric label="Total time" value={current ? formatDuration(current.totalMs) : '–'} />
         </div>
         <div style={{ height: 8, borderRadius: 4, background: '#f0efe9', marginTop: 12, overflow: 'hidden' }}>
-          <div style={{ height: '100%', width: `${total ? (done / total) * 100 : 0}%`, background: '#4a90d9' }} />
+          <div style={{ height: '100%', width: `${progress?.size ? (progress.done / progress.size) * 100 : 0}%`, background: '#4a90d9' }} />
         </div>
-        {state && <div style={{ fontSize: 12, color: '#6a675f', marginTop: 6 }}>Next: puzzle {state.next}</div>}
       </div>
 
       <div style={cardStyle}>
@@ -88,7 +87,7 @@ export default function RunsTab({ onTrain }: { onTrain: (puzzle?: number) => voi
         </div>
         {runs?.map((run) => {
           const active = run.cycle === state?.cycle
-          const finished = run.done >= run.total
+          const mine = runProgress(run)
           return (
             <div key={run.cycle} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, padding: '9px 0', borderTop: '1px solid #f0efe9' }}>
               <span style={{ fontWeight: 600, minWidth: 56, whiteSpace: 'nowrap' }}>{runLabel(run)}</span>
@@ -97,14 +96,14 @@ export default function RunsTab({ onTrain }: { onTrain: (puzzle?: number) => voi
                   fontSize: 11,
                   padding: '2px 8px',
                   borderRadius: 8,
-                  background: active ? '#e8f3fd' : finished ? '#e9f5ea' : '#f0efe9',
-                  color: active ? '#2f6db0' : finished ? '#3f7a45' : '#6a675f',
+                  background: active ? '#e8f3fd' : mine.finished ? '#e9f5ea' : '#f0efe9',
+                  color: active ? '#2f6db0' : mine.finished ? '#3f7a45' : '#6a675f',
                 }}
               >
-                {active ? 'Active' : finished ? 'Done' : 'Stopped'}
+                {active ? 'Active' : mine.finished ? 'Done' : 'Stopped'}
               </span>
               <span style={{ flex: 1, color: '#6a675f', minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {run.done}/{run.total} · {formatDuration(run.totalMs)}
+                {mine.done}/{mine.size}{mine.start > 1 ? ` from #${mine.start}` : ''} · {formatDuration(run.totalMs)}
               </span>
               <span style={{ fontWeight: 600 }}>{solveRate(run)}%</span>
             </div>
@@ -115,7 +114,8 @@ export default function RunsTab({ onTrain }: { onTrain: (puzzle?: number) => voi
 
       {dialog === 'new' && state && (
         <NewRunDialog
-          nextCycle={state.cycle + (current && current.done < current.total ? 1 : 0)}
+          nextCycle={current ? current.cycle + 1 : state.cycle}
+          total={state.total}
           onClose={() => setDialog(null)}
           onDone={() => {
             setDialog(null)
@@ -159,13 +159,17 @@ function Overlay({ title, onClose, children }: { title: string; onClose: () => v
   )
 }
 
-function NewRunDialog({ nextCycle, onClose, onDone }: { nextCycle: number; onClose: () => void; onDone: () => void }) {
+function NewRunDialog({ nextCycle, total, onClose, onDone }: { nextCycle: number; total: number; onClose: () => void; onDone: () => void }) {
+  const [startText, setStartText] = useState('1')
+  const start = Number(startText)
+  const validStart = Number.isInteger(start) && start >= 1 && start <= total
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const start = async () => {
+  const submit = async () => {
+    if (!validStart || busy) return
     setBusy(true)
     try {
-      await startWoodpeckerRun('')
+      await startWoodpeckerRun('', start)
       onDone()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start the run.')
@@ -175,6 +179,19 @@ function NewRunDialog({ nextCycle, onClose, onDone }: { nextCycle: number; onClo
   return (
     <Overlay title="New run" onClose={onClose}>
       <div style={{ fontSize: 14 }}>Start Run {nextCycle}?</div>
+      <form onSubmit={(event) => { event.preventDefault(); void submit() }} style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12 }}>
+        <label htmlFor="woodpecker-start" style={{ flex: 1, fontSize: 13 }}>Starting puzzle</label>
+        <input
+          id="woodpecker-start"
+          value={startText}
+          onChange={(event) => setStartText(event.target.value.replace(/\D/g, ''))}
+          inputMode="numeric"
+          style={{ ...inputStyle, width: 88 }}
+        />
+      </form>
+      <div style={{ fontSize: 12, color: validStart ? '#6a675f' : '#b34343', marginTop: 6 }}>
+        {!validStart ? `Enter 1 to ${total}` : start === 1 ? `All ${total} puzzles` : `Puzzles ${start} to ${total}. Earlier ones are left out of this run.`}
+      </div>
       {error && (
         <p role="alert" style={{ color: '#b34343', fontSize: 13, marginTop: 8 }}>
           {error}
@@ -184,7 +201,7 @@ function NewRunDialog({ nextCycle, onClose, onDone }: { nextCycle: number; onClo
         <button className="tap" style={buttonStyle} onClick={onClose}>
           Cancel
         </button>
-        <button className="tap" style={primaryButtonStyle} onClick={start} disabled={busy}>
+        <button className="tap" style={{ ...primaryButtonStyle, opacity: validStart ? 1 : 0.5 }} onClick={() => void submit()} disabled={busy || !validStart}>
           Start
         </button>
       </div>

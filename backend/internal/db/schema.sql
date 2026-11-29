@@ -422,4 +422,6 @@ CREATE TABLE IF NOT EXISTS woodpecker_runs (
     PRIMARY KEY (username, cycle)
 );
 
+ALTER TABLE woodpecker_runs ADD COLUMN IF NOT EXISTS start_puzzle INT NOT NULL DEFAULT 1;
+
 ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS board_theme TEXT NOT NULL DEFAULT 'icy-sea';

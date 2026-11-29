@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { getBook, getBookProgress, getWoodpeckerState, listBooks, listPdfBooks } from '@/lib/api/client'
 import type { BookSummary } from '@/lib/books/types'
+import { runProgress } from '@/components/woodpecker/format'
 
 const WOODPECKER_ID = 'woodpecker'
 const OPEN_CATEGORIES_KEY = 'book-picker-open-categories'
@@ -113,7 +114,10 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
       bookPercent(book).then((label) => store(book.id, label)).catch(() => store(book.id, '—'))
     })
     getWoodpeckerState()
-      .then((state) => store(WOODPECKER_ID, percentLabel(state.done, state.total)))
+      .then((state) => {
+        const progress = runProgress(state)
+        store(WOODPECKER_ID, percentLabel(progress.done, progress.size))
+      })
       .catch(() => store(WOODPECKER_ID, '—'))
     return () => { cancelled = true }
   }, [books])

@@ -2,14 +2,19 @@ package db
 
 import (
 	"context"
+	"errors"
 	"fmt"
+
+	"github.com/jackc/pgx/v5"
 )
 
 type WoodpeckerState struct {
-	Cycle  int
-	Next   int
-	Done   int
-	Solved int
+	Cycle   int
+	Next    int
+	Done    int
+	Solved  int
+	Start   int
+	Covered int
 }
 
 func (s *Store) WoodpeckerState(ctx context.Context, username string, total int) (WoodpeckerState, error) {
@@ -21,19 +26,23 @@ func (s *Store) WoodpeckerState(ctx context.Context, username string, total int)
 		return st, fmt.Errorf("woodpecker cycle: %w", err)
 	}
 	if err := s.pool.QueryRow(ctx, `
-		SELECT COUNT(DISTINCT puzzle_number), COUNT(DISTINCT puzzle_number) FILTER (WHERE solved)
-		FROM woodpecker_attempts WHERE username = $1 AND cycle = $2`, username, st.Cycle).Scan(&st.Done, &st.Solved); err != nil {
-		return st, fmt.Errorf("woodpecker progress: %w", err)
-	}
-	if st.Done >= total {
-		st.Cycle++
-		st.Done, st.Solved, st.Next = 0, 0, 1
-		return st, nil
+		SELECT COALESCE((SELECT start_puzzle FROM woodpecker_runs WHERE username = $1 AND cycle = $2), 1)`, username, st.Cycle).Scan(&st.Start); err != nil {
+		return st, fmt.Errorf("woodpecker start: %w", err)
 	}
 	if err := s.pool.QueryRow(ctx, `
-		SELECT n FROM generate_series(1, $3::int) n
+		SELECT COUNT(DISTINCT puzzle_number), COUNT(DISTINCT puzzle_number) FILTER (WHERE solved),
+			COUNT(DISTINCT puzzle_number) FILTER (WHERE puzzle_number >= $3)
+		FROM woodpecker_attempts WHERE username = $1 AND cycle = $2`, username, st.Cycle, st.Start).Scan(&st.Done, &st.Solved, &st.Covered); err != nil {
+		return st, fmt.Errorf("woodpecker progress: %w", err)
+	}
+	err := s.pool.QueryRow(ctx, `
+		SELECT n FROM generate_series($4::int, $3::int) n
 		WHERE NOT EXISTS (SELECT 1 FROM woodpecker_attempts a WHERE a.username = $1 AND a.cycle = $2 AND a.puzzle_number = n)
-		ORDER BY n LIMIT 1`, username, st.Cycle, total).Scan(&st.Next); err != nil {
+		ORDER BY n LIMIT 1`, username, st.Cycle, total, st.Start).Scan(&st.Next)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return WoodpeckerState{Cycle: st.Cycle + 1, Next: 1, Start: 1}, nil
+	}
+	if err != nil {
 		return st, fmt.Errorf("woodpecker next: %w", err)
 	}
 	return st, nil

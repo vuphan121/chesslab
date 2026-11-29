@@ -762,6 +762,8 @@ export interface WoodpeckerState {
   done: number
   solved: number
   total: number
+  start?: number
+  covered?: number
 }
 
 export interface WoodpeckerPuzzle {
@@ -786,6 +788,8 @@ export interface WoodpeckerRun {
   totalMs: number
   avgMs: number
   total: number
+  start?: number
+  covered?: number
 }
 
 export interface WoodpeckerRunAttempt {
@@ -803,8 +807,8 @@ const woodpeckerJson = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 })
 
-export const startWoodpeckerRun = (name: string): Promise<{ cycle: number }> =>
-  request('/api/woodpecker/runs', woodpeckerJson('POST', { name }))
+export const startWoodpeckerRun = (name: string, startPuzzle: number): Promise<{ cycle: number }> =>
+  request('/api/woodpecker/runs', woodpeckerJson('POST', { name, startPuzzle }))
 
 export const renameWoodpeckerRun = (cycle: number, name: string): Promise<{ ok: boolean }> =>
   request(`/api/woodpecker/runs/${cycle}`, woodpeckerJson('PATCH', { name }))

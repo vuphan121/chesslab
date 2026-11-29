@@ -25,6 +25,8 @@ type woodpeckerRunResponse struct {
 	TotalMs   int64      `json:"totalMs"`
 	AvgMs     int64      `json:"avgMs"`
 	Total     int        `json:"total"`
+	Start     int        `json:"start"`
+	Covered   int        `json:"covered"`
 }
 
 type woodpeckerRunAttemptResponse struct {
@@ -49,7 +51,7 @@ func (h *Handler) ListWoodpeckerRuns(w http.ResponseWriter, r *http.Request) {
 		resp := woodpeckerRunResponse{
 			Cycle: run.Cycle, Name: run.Name, StartedAt: run.StartedAt, LastAt: run.LastAt,
 			Done: run.Done, Solved: run.Solved, Half: run.Half, GaveUp: run.GaveUp, Skipped: run.Skipped,
-			TotalMs: run.TotalMs, Total: woodpecker.Total(),
+			TotalMs: run.TotalMs, Total: woodpecker.Total(), Start: run.Start, Covered: run.Covered,
 		}
 		if run.Timed > 0 {
 			resp.AvgMs = run.TotalMs / int64(run.Timed)
@@ -65,20 +67,33 @@ func (h *Handler) StartWoodpeckerRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Name string `json:"name"`
+		Name        string `json:"name"`
+		StartPuzzle *int   `json:"startPuzzle"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
+	start, ok := woodpeckerStartPuzzle(req.StartPuzzle, woodpecker.Total())
+	if !ok {
+		http.Error(w, "invalid starting puzzle", http.StatusBadRequest)
+		return
+	}
 	name := strings.TrimSpace(req.Name)
 	if len(name) > 80 {
 		http.Error(w, "name too long", http.StatusBadRequest)
 		return
 	}
-	cycle, err := h.db.StartWoodpeckerRun(r.Context(), username, name)
+	cycle, err := h.db.StartWoodpeckerRun(r.Context(), username, name, start)
 	if err != nil {
 		http.Error(w, "failed to start run: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	respondJSON(w, http.StatusOK, map[string]int{"cycle": cycle})
+}
+
+func woodpeckerStartPuzzle(requested *int, total int) (int, bool) {
+	if requested == nil {
+		return 1, true
+	}
+	return *requested, *requested >= 1 && *requested <= total
 }
 
 func woodpeckerCycleParam(w http.ResponseWriter, r *http.Request) (int, bool) {

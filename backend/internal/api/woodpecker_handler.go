@@ -20,6 +20,9 @@ type woodpeckerStateResponse struct {
 	Done   int `json:"done"`
 	Solved int `json:"solved"`
 	Total  int `json:"total"`
+
+	Start   int `json:"start"`
+	Covered int `json:"covered"`
 }
 
 type woodpeckerPuzzleResponse struct {
@@ -67,7 +70,7 @@ func (h *Handler) GetWoodpeckerState(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to load progress: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
-	respondJSON(w, http.StatusOK, woodpeckerStateResponse{Cycle: st.Cycle, Next: st.Next, Done: st.Done, Solved: st.Solved, Total: woodpecker.Total()})
+	respondJSON(w, http.StatusOK, woodpeckerStateResponse{Cycle: st.Cycle, Next: st.Next, Done: st.Done, Solved: st.Solved, Total: woodpecker.Total(), Start: st.Start, Covered: st.Covered})
 }
 
 func (h *Handler) GetWoodpeckerPuzzle(w http.ResponseWriter, r *http.Request) {

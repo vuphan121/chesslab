@@ -12,6 +12,13 @@ export function runLabel(run: { cycle: number; name: string }): string {
   return run.name ? run.name : `Run ${run.cycle}`
 }
 
+export function runProgress(run: { done: number; total: number; start?: number; covered?: number }) {
+  const start = run.start ?? 1
+  const size = Math.max(0, run.total - start + 1)
+  const done = Math.min(size, run.covered ?? run.done)
+  return { start, done, size, finished: size > 0 && done >= size }
+}
+
 export function solveRate(run: { done: number; solved: number; half: number }): number {
   return run.done > 0 ? Math.round(((run.solved + run.half / 2) / run.done) * 100) : 0
 }

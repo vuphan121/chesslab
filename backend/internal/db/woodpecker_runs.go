@@ -18,6 +18,8 @@ type WoodpeckerRun struct {
 	Skipped   int
 	Timed     int
 	TotalMs   int64
+	Start     int
+	Covered   int
 }
 
 type WoodpeckerRunAttempt struct {
@@ -31,19 +33,29 @@ func (s *Store) WoodpeckerRuns(ctx context.Context, username string) ([]Woodpeck
 	rows, err := s.pool.Query(ctx, `
 		WITH cycles AS (
 			SELECT cycle FROM woodpecker_attempts WHERE username = $1
-			UNION SELECT cycle FROM woodpecker_runs WHERE username = $1)
+			UNION SELECT cycle FROM woodpecker_runs WHERE username = $1),
+		latest AS (
+			SELECT DISTINCT ON (cycle, puzzle_number) cycle, solved, outcome
+			FROM woodpecker_attempts WHERE username = $1
+			ORDER BY cycle, puzzle_number, played_at DESC, id DESC),
+		results AS (
+			SELECT cycle, COUNT(*) FILTER (WHERE solved) AS solved, COUNT(*) FILTER (WHERE outcome = 'half') AS half
+			FROM latest GROUP BY cycle)
 		SELECT c.cycle, COALESCE(r.name, ''), COALESCE(r.created_at, MIN(a.played_at)), MAX(a.played_at),
 			COUNT(DISTINCT a.puzzle_number),
-			COUNT(DISTINCT a.puzzle_number) FILTER (WHERE a.solved),
-			COUNT(DISTINCT a.puzzle_number) FILTER (WHERE a.outcome = 'half'),
+			COALESCE(res.solved, 0),
+			COALESCE(res.half, 0),
 			COUNT(a.id) FILTER (WHERE a.outcome = 'gave_up'),
 			COUNT(a.id) FILTER (WHERE a.outcome = 'skipped'),
-			COUNT(a.id) FILTER (WHERE a.outcome <> 'skipped'),
-			COALESCE(SUM(a.duration_ms) FILTER (WHERE a.outcome <> 'skipped'), 0)
+			COUNT(DISTINCT a.puzzle_number) FILTER (WHERE a.outcome <> 'skipped'),
+			COALESCE(SUM(a.duration_ms) FILTER (WHERE a.outcome <> 'skipped'), 0),
+			COALESCE(r.start_puzzle, 1),
+			COUNT(DISTINCT a.puzzle_number) FILTER (WHERE a.puzzle_number >= COALESCE(r.start_puzzle, 1))
 		FROM cycles c
 		LEFT JOIN woodpecker_runs r ON r.username = $1 AND r.cycle = c.cycle
+		LEFT JOIN results res ON res.cycle = c.cycle
 		LEFT JOIN woodpecker_attempts a ON a.username = $1 AND a.cycle = c.cycle
-		GROUP BY c.cycle, r.name, r.created_at
+		GROUP BY c.cycle, r.name, r.created_at, r.start_puzzle, res.solved, res.half
 		ORDER BY c.cycle DESC`, username)
 	if err != nil {
 		return nil, fmt.Errorf("woodpecker runs: %w", err)
@@ -52,7 +64,7 @@ func (s *Store) WoodpeckerRuns(ctx context.Context, username string) ([]Woodpeck
 	var out []WoodpeckerRun
 	for rows.Next() {
 		var r WoodpeckerRun
-		if err := rows.Scan(&r.Cycle, &r.Name, &r.StartedAt, &r.LastAt, &r.Done, &r.Solved, &r.Half, &r.GaveUp, &r.Skipped, &r.Timed, &r.TotalMs); err != nil {
+		if err := rows.Scan(&r.Cycle, &r.Name, &r.StartedAt, &r.LastAt, &r.Done, &r.Solved, &r.Half, &r.GaveUp, &r.Skipped, &r.Timed, &r.TotalMs, &r.Start, &r.Covered); err != nil {
 			return nil, fmt.Errorf("woodpecker runs scan: %w", err)
 		}
 		out = append(out, r)
@@ -60,14 +72,14 @@ func (s *Store) WoodpeckerRuns(ctx context.Context, username string) ([]Woodpeck
 	return out, rows.Err()
 }
 
-func (s *Store) StartWoodpeckerRun(ctx context.Context, username, name string) (int, error) {
+func (s *Store) StartWoodpeckerRun(ctx context.Context, username, name string, startPuzzle int) (int, error) {
 	var cycle int
 	err := s.pool.QueryRow(ctx, `
-		INSERT INTO woodpecker_runs (username, cycle, name)
-		SELECT $1, COALESCE(MAX(c), 0) + 1, $2 FROM (
+		INSERT INTO woodpecker_runs (username, cycle, name, start_puzzle)
+		SELECT $1, COALESCE(MAX(c), 0) + 1, $2, $3::int FROM (
 			SELECT cycle AS c FROM woodpecker_attempts WHERE username = $1
 			UNION ALL SELECT cycle FROM woodpecker_runs WHERE username = $1) t
-		RETURNING cycle`, username, name).Scan(&cycle)
+		RETURNING cycle`, username, name, startPuzzle).Scan(&cycle)
 	if err != nil {
 		return 0, fmt.Errorf("start woodpecker run: %w", err)
 	}
