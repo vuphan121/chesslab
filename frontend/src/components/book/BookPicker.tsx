@@ -201,7 +201,7 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
         >
           {selected.chapters.map((ch) => (
             <option key={ch.id} value={ch.id}>
-              {completedChapterIds.has(ch.id) ? '✓ ' : ''}{ch.number}. {ch.name} — {chapterProgress[ch.id]?.done ?? 0}/{chapterProgress[ch.id]?.total ?? ch.itemCount} complete
+              {completedChapterIds.has(ch.id) ? '✓ ' : ''}{ch.number}. {ch.name} — {chapterProgress[ch.id]?.done ?? 0}/{chapterProgress[ch.id]?.total ?? ch.itemCount}
             </option>
           ))}
         </select>

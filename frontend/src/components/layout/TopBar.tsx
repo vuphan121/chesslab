@@ -55,8 +55,9 @@ export default function TopBar({ leftExtra, right }: Props) {
 
       <PageSwitcher />
 
-      <div className="gap-2 sm:gap-[9px]" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', flexWrap: 'wrap' }}>
-        {right}
+      <div className="topbar-extra">{right}</div>
+
+      <div className="topbar-account">
         <SettingsLink />
         <button
           onClick={() => clearToken()}

@@ -55,6 +55,37 @@ html {
   padding: 10px 16px;
 }
 
+.topbar-extra {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.topbar-account {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -9px;
+}
+
+@media (max-width: 639px) {
+  .topbar-extra {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+  .topbar-extra:not(:has(> :not(span:empty))) {
+    display: none;
+  }
+  .topbar-account {
+    margin-left: auto;
+    gap: 4px;
+  }
+}
+
 @media (min-width: 640px) {
   .topbar {
     gap: 18px;
