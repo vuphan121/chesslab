@@ -428,6 +428,12 @@ This is required for every new book. Do not pick page ranges by hand. From the r
    `tmp/book-sections/<book-id>/`. It fails if any source page would be unreachable.
 2. From `backend/`: `go run ./cmd/uploadbooksections ../tmp/book-sections/<book-id> <book-id>`.
 
+`book_sections.py` then backs the source PDF up to the private book-source repository
+(`backup_book_sources.py`: copy, README and checksums, commit, push, compare). It refuses to push
+if that repository can be read without signing in. A book is not finished if it prints
+`BACKUP FAILED`. Run `python tools/book-board-parser/backup_book_sources.py` to back up every book in
+`book-sources/`.
+
 Run both again whenever a book's chapter PDFs change. A chapter with no positions is left out of the
 book and not uploaded, so its pages become a section.
 
@@ -472,3 +478,41 @@ Least certain, to fix if noticed while studying: chapter 4 Example 4.2 has no ca
 move and is White to move by default; chapter 2 examples 2.1 and 2.3-2.5, chapter 5 Preview 3 and
 chapter 7 Example 7.3 take the side from the caption with no printed move to confirm it. Prompts for
 questions longer than 220 characters say to read the question in the book page.
+
+## How to Study Chess on Your Own: the three workbooks
+
+Sources: `book-sources/How To Study Chess On Your Own Workbook <1|2|3> - Davorin Kuljasevic.pdf`.
+Book ids `study-chess-workbook-<volume>`. The app titles give the rating range, not the volume
+number: Volume 1 is 1800-2100 Elo, Volume 2 is 1500-1800, Volume 3 is 2100-2400. Every item is a
+puzzle (exercise, then **View solution**).
+
+| Volume | Chapters | Exercises | Source pages |
+| --- | --- | --- | --- |
+| 1 | 3-5 | 120 | 562 |
+| 2 | 2-5 | 140 | 345 |
+| 3 | 2-5 | 160 | 453 |
+
+Chapters without board exercises (including Volume 1's text-only Visualization Bootcamp) are View
+PDF sections. Run from the repo root, once per volume:
+
+1. `python tools/book-board-parser/parse_study_workbook.py <volume> <pdf>` (`--detect-only` skips
+   ChessOCR, `--retry-errors` retries failed reads). Each exercise is the last diagram before a
+   solution marker: "Show/Hide Solution" after an "Exercise N" heading (Volume 1, first marker only;
+   the book prints heading 31 of chapter 5 without the word "Exercise") or after a "type - Exercise
+   N" heading (Volume 2); "SOLUTION" in Volume 3, whose exercise numbers come after the marker.
+   Volume 2 boards have no coordinates, so the crop follows the board border.
+2. `python tools/book-board-parser/split_study_workbook.py <volume> <pdf>`: each chapter PDF is the
+   original pages followed by one question-only page per exercise.
+3. From `backend/`: upload each chapter with `uploadbookchapter`, then
+   `go run ./cmd/importstudyworkbook -volume <volume>` (dry run; `-apply` writes to Neon).
+4. Sections and backup with `book_sections.py` (`--numbers 3-5` for Volume 1, `2-5` otherwise), then
+   `uploadbooksections`.
+
+Checks on 2026-11-30: all 420 boards were read (one after a retry), and on every board a move printed
+in the question or solution is legal with the stored side to move. Same-square comparison: Volumes 2
+and 3 had no disagreement; Volume 1 flagged only the white king on g8 in chapter 5, exercise 19,
+which is what the diagram prints. No board was edited. These checks do not prove every square: about
+1-5% of squares had no near-identical square to compare with. Questions over 220 characters show
+"see the question in the book page" as the prompt.
+
+Backblaze uploads failed several times with timeouts or dropped connections; each worked on retry.

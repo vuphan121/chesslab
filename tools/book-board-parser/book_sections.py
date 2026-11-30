@@ -10,7 +10,8 @@ are named from the source's top-level bookmarks when it has real ones, otherwise
     python tools/book-board-parser/book_sections.py <book-id> <source.pdf> --chapters tmp/<book>/pdf/chapter-{n}.pdf --numbers 1-9
 
 --chapters may be repeated when chapters live in more than one folder; for each number the first
-pattern whose file exists is used. Writes tmp/book-sections/<book-id>/sections.json and one PDF per
+pattern whose file exists is used. The source PDF is then backed up to agent-files (backup_book_sources.py).
+Writes tmp/book-sections/<book-id>/sections.json and one PDF per
 section, then upload them with: go run ./cmd/uploadbooksections (from backend/).
 """
 
@@ -24,6 +25,8 @@ import shutil
 from pathlib import Path
 
 import pypdfium2 as pdfium
+
+from backup_book_sources import BackupError, backup
 
 SCALE = 0.35
 
@@ -167,6 +170,10 @@ def main() -> None:
         size = (root / f"section-{s['key']}.pdf").stat().st_size // 1024
         print(f"  section after chapter {s['afterChapter']}: pages {s['firstPage']}-{s['lastPage']} {size} KB  {s['title']}")
     print(f"{args.book_id}: {total} source pages = {len(covered)} in chapters, {len(in_sections)} in {len(sections)} sections, {len(skipped_blank)} blank skipped")
+    try:
+        backup([Path(args.source)])
+    except BackupError as error:
+        raise SystemExit(f"sections were built, but BACKUP FAILED: {error}") from error
 
 
 if __name__ == "__main__":

@@ -77,6 +77,7 @@ export default function BookStudyPage() {
   const frameHeight = Math.max(720, boardSize + 370)
 
   const chapterItems = current ? flatItems.filter((f) => f.chapterId === current.chapterId) : []
+  const pdfFollowsItem = chapterItems.some((f) => !!f.item.solutionPage)
   const chapterStartIndex = current ? flatItems.findIndex((f) => f.chapterId === current.chapterId) : 0
   const analysisMoves = arrowShapes(
     (analysis?.lines ?? []).map((line) => ({ uci: line.uciMoves?.[0], score: line.score, mate: line.mate })),
@@ -224,7 +225,7 @@ export default function BookStudyPage() {
           </section>
 
           {!(sidebarsHidden && !isNarrow) && <aside style={{ height: isNarrow ? 680 : frameHeight, minHeight: 0, order: isNarrow ? 3 : undefined }}>
-            <BookPDFViewer key={`${book.id}:${current.item.sourceChapterId ?? current.chapterId}`} bookId={book.id} chapterId={current.item.sourceChapterId ?? current.chapterId} navigationKey={`${current.item.id}:${viewSolution ? 's' : 'e'}`} sourcePage={viewSolution && current.item.solutionPage ? current.item.solutionPage : sourcePageForItem(book.id, current.item.id, current.item.sourcePage)} />
+            <BookPDFViewer key={`${book.id}:${current.item.sourceChapterId ?? current.chapterId}`} bookId={book.id} chapterId={current.item.sourceChapterId ?? current.chapterId} navigationKey={pdfFollowsItem ? `${current.item.id}:${viewSolution ? 's' : 'e'}` : 'chapter'} sourcePage={viewSolution && current.item.solutionPage ? current.item.solutionPage : sourcePageForItem(book.id, current.item.id, current.item.sourcePage)} />
           </aside>}
         </div>
       </div>

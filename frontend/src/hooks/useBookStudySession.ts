@@ -83,6 +83,7 @@ export function useBookStudySession() {
   const [completionError, setCompletionError] = useState<string | null>(null)
 
   const gameIdRef = useRef<string | null>(null)
+  const enteredItemRef = useRef<string | null>(null)
   const flippedTurnRef = useRef<Set<string>>(new Set())
   const bookPositionRef = useRef<Set<string>>(new Set())
   const bookIdRef = useRef<string | null>(null)
@@ -302,13 +303,15 @@ export function useBookStudySession() {
     return STANDARD_START_BOOKS.has(bookIdRef.current ?? '') && !item.bookStart && !bookPositionRef.current.has(item.id)
   }, [])
 
-  const enterItem = useCallback(async (gid: string, item: BookItem): Promise<boolean> => {
+  const enterItem = useCallback(async (gid: string, item: BookItem, keepOrientation = false): Promise<boolean> => {
     const standard = usesStandardStart(item)
     const reqId = ++itemReqId.current
     moveReqId.current++
+    if (enteredItemRef.current !== item.id) setAnalysisEnabled(false)
+    enteredItemRef.current = item.id
     setSelected(null)
     setMoveError(null)
-    setFlipped(standard ? false : item.sideToMove === 'b')
+    if (!keepOrientation) setFlipped(standard ? false : item.sideToMove === 'b')
     boardRevisionRef.current++
     analysisCacheRef.current = new Map()
     setMoveEvals({})
@@ -731,7 +734,7 @@ export function useBookStudySession() {
     const id = current.item.id
     if (flippedTurnRef.current.has(id)) flippedTurnRef.current.delete(id)
     else flippedTurnRef.current.add(id)
-    await enterItem(gid, current.item)
+    await enterItem(gid, current.item, true)
   }, [current, enterItem])
 
   const showingBookPosition = useMemo(
