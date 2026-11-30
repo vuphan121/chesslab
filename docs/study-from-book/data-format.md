@@ -417,17 +417,58 @@ exercise 22 asks about the position after 26.f6, so White is to move.
 An item with `bookStart: true` opens on its own position even in a book that normally opens on the
 standard start position.
 
-## Full book PDFs
+## View PDF and non-chapter sections
 
-The "Full PDF" link on Book Study shows when B2 has `pdfbooks/<book id>.pdf`. Add one from
-`backend/` with `go run ./cmd/uploadpdfbook <file.pdf> <book-id>`. No code change or restart is needed.
+View PDF never serves a whole book: one chapter or one section per request. Every book therefore
+needs its chapter PDFs plus a section PDF for everything else (front matter, appendices, index).
+This is required for every new book. Do not pick page ranges by hand. From the repo root:
+
+1. `python tools/book-board-parser/book_sections.py <book-id> <source.pdf> --chapters tmp/<book>/pdf/chapter-{n}.pdf --numbers 1-N`
+   matches page images between the source and the chapter PDFs and writes the leftover pages to
+   `tmp/book-sections/<book-id>/`. It fails if any source page would be unreachable.
+2. From `backend/`: `go run ./cmd/uploadbooksections ../tmp/book-sections/<book-id> <book-id>`.
+
+Run both again whenever a book's chapter PDFs change. A chapter with no positions is left out of the
+book and not uploaded, so its pages become a section.
 
 ## PDF caching
 
-Chapter PDFs and full book PDFs are saved in the browser (Cache Storage, `pdf-files-v1`). The server
+Chapter and section PDFs are saved in the browser (Cache Storage, `pdf-files-v1`). The server
 tags each response with the B2 file id (`ETag`, `Cache-Control: private, no-cache`). On every open
 the app sends `If-None-Match`; the server asks B2 with a HEAD request and answers 304 without
 downloading the file when it is unchanged. Re-uploading a PDF under the same name changes the tag,
 so the new file is fetched on the next open. A saved copy lasts at most 24 hours from its download
 (a 304 does not extend it). After that it is not used, even offline, and is deleted the next time
 the app loads, opens a PDF or shows the saved size. Settings shows the saved size and can clear it.
+
+## How to Study Chess on Your Own (Kuljasevic)
+
+Source: `book-sources/How To Study Chess On Your Own - Davorin Kuljasevic.pdf`, a digital PDF (542
+pages) with 360x360 diagram images and a text layer. Book id `study-chess-on-your-own`, chapters 1-8,
+81 lessons and 90 puzzles. Chapter 9 has no diagrams, so it is not a chapter in the app; View PDF
+serves it as a section. Run from the repo root:
+
+1. `python tools/book-board-parser/parse_study_chess.py <pdf>` (`--detect-only` skips ChessOCR) selects:
+   - puzzles: the 56 chapter "Preview" questions and 34 exercises (including the Tactics Test, the
+     positional mini test, and exercises 5.1 and 5.2, which sit under "Example 5.x" headings);
+   - lessons: the first diagram of each of the 71 games and 10 "Example N.M" sections, skipping
+     diagrams captioned "analysis diagram".
+   The k-th "(back to the PREVIEW)" marker of a chapter is the answer to its k-th Preview question.
+   Side to move comes from the diagram caption, else the replayed opening, else the next printed move.
+2. `python tools/book-board-parser/split_study_chess.py <pdf>` writes the chapter PDFs and
+   `study.json`. Exercises print their solution under the question, so a chapter with exercises ends
+   with question-only pages; "View solution" opens the original page.
+3. From `backend/`: upload chapters 1-8 with `uploadbookchapter`, then
+   `go run ./cmd/importstudychess` (dry run; `-apply` writes to Neon).
+4. Build and upload the other sections (see "View PDF and non-chapter sections", `--numbers 1-8`).
+
+Checks on 2026-11-30: all 171 boards were read. The opening replay matched 37 of 39 games. The two
+that did not (chapter 2 game 19, chapter 5 game 37) print long side lines that the replay follows, and
+the next printed move is legal on the parsed board. Of 10,944 squares, 10,574 had a near-identical
+square on another board; the only disagreements were two squares whose printed diagrams really differ.
+The other 370 had nothing to compare with. No board was edited by hand.
+
+Least certain, to fix if noticed while studying: chapter 4 Example 4.2 has no caption or following
+move and is White to move by default; chapter 2 examples 2.1 and 2.3-2.5, chapter 5 Preview 3 and
+chapter 7 Example 7.3 take the side from the caption with no printed move to confirm it. Prompts for
+questions longer than 220 characters say to read the question in the book page.

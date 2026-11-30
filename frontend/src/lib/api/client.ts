@@ -261,6 +261,18 @@ function fetchPdf(url: string): Promise<Blob> {
 export const getBookChapterPDF = (id: string, chapterId: string): Promise<Blob> =>
   fetchPdf(`${API}/api/books/${encodeURIComponent(id)}/chapters/${encodeURIComponent(chapterId)}/source.pdf`)
 
+export interface BookPdfSection {
+  key: string
+  title: string
+  afterChapter: number
+}
+
+export const getBookSections = (id: string): Promise<{ sections: BookPdfSection[] }> =>
+  request(`/api/books/${encodeURIComponent(id)}/sections`)
+
+export const getBookSectionPDF = (id: string, key: string): Promise<Blob> =>
+  fetchPdf(`${API}/api/books/${encodeURIComponent(id)}/sections/${encodeURIComponent(key)}/source.pdf`)
+
 export interface GetBookProgressResponse {
   done: string[]
 }
@@ -844,14 +856,3 @@ export const recordWoodpeckerAttempt = (attempt: WoodpeckerAttempt): Promise<{ o
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(attempt),
   })
-
-export interface PdfBookSummary {
-  id: string
-  title: string
-  sizeBytes: number
-}
-
-export const listPdfBooks = (): Promise<PdfBookSummary[]> => request('/api/pdf-books')
-
-export const getPdfBook = async (id: string): Promise<ArrayBuffer> =>
-  (await fetchPdf(`${API}/api/pdf-books/${encodeURIComponent(id)}/source.pdf`)).arrayBuffer()

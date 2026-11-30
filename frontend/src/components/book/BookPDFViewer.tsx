@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { getBookChapterPDF } from '@/lib/api/client'
-import { PdfViewer } from './PdfReader'
+import PdfViewer from './PdfReader'
 
 interface Props {
   bookId: string

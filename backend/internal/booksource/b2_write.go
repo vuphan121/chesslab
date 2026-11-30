@@ -12,15 +12,6 @@ import (
 	"strings"
 )
 
-type Object struct {
-	Key  string `json:"fileName"`
-	Size int64  `json:"contentLength"`
-}
-
-type Lister interface {
-	List(ctx context.Context, prefix string) ([]Object, error)
-}
-
 func (b *B2) apiCall(ctx context.Context, auth authorizeResponse, endpoint string, body any, out any) error {
 	payload, err := json.Marshal(body)
 	if err != nil {
@@ -61,25 +52,6 @@ func (b *B2) bucketID(ctx context.Context, auth authorizeResponse) (string, erro
 		return "", fmt.Errorf("B2 bucket %q not found", b.bucket)
 	}
 	return out.Buckets[0].BucketID, nil
-}
-
-func (b *B2) List(ctx context.Context, prefix string) ([]Object, error) {
-	auth, err := b.authorize(ctx, false)
-	if err != nil {
-		return nil, err
-	}
-	bucketID, err := b.bucketID(ctx, auth)
-	if err != nil {
-		return nil, err
-	}
-	var out struct {
-		Files []Object `json:"files"`
-	}
-	err = b.apiCall(ctx, auth, "b2_list_file_names", map[string]any{"bucketId": bucketID, "prefix": prefix, "maxFileCount": 1000}, &out)
-	if err != nil {
-		return nil, err
-	}
-	return out.Files, nil
 }
 
 func (b *B2) Upload(ctx context.Context, objectKey, contentType string, data io.ReadSeeker, size int64) error {

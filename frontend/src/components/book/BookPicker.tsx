@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { getBook, getBookProgress, getWoodpeckerState, listBooks, listPdfBooks } from '@/lib/api/client'
+import { getBook, getBookProgress, getWoodpeckerState, listBooks } from '@/lib/api/client'
 import type { BookSummary } from '@/lib/books/types'
 import { runProgress } from '@/components/woodpecker/format'
 
@@ -81,13 +81,6 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
   const [chapterProgress, setChapterProgress] = useState<Record<string, { done: number; total: number }>>({})
   const [percents, setPercents] = useState<Record<string, string>>({})
   const [openCategories, setOpenCategories] = useState<Set<string>>(() => new Set())
-  const [fullPdfIds, setFullPdfIds] = useState<Set<string>>(() => new Set())
-
-  useEffect(() => {
-    listPdfBooks()
-      .then((list) => setFullPdfIds(new Set(list.map((pdf) => pdf.id))))
-      .catch(() => {})
-  }, [])
 
   useEffect(() => {
     listBooks()
@@ -262,7 +255,7 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
               </button>
               {open && group.books.map((entry) => (
                 <Fragment key={entry.id}>
-                  <BookRow entry={entry} percent={percents[entry.id] ?? '…'} active={entry.id === selectedId} hasFullPdf={fullPdfIds.has(entry.id)} onSelect={() => selectBook(entry.id)} />
+                  <BookRow entry={entry} percent={percents[entry.id] ?? '…'} active={entry.id === selectedId} hasPdf={entry.id !== WOODPECKER_ID} onSelect={() => selectBook(entry.id)} />
                   {entry.id === selectedId && startControls}
                 </Fragment>
               ))}
@@ -275,7 +268,7 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
   )
 }
 
-function BookRow({ entry, percent, active, hasFullPdf, onSelect }: { entry: BookEntry; percent: string; active: boolean; hasFullPdf: boolean; onSelect: () => void }) {
+function BookRow({ entry, percent, active, hasPdf, onSelect }: { entry: BookEntry; percent: string; active: boolean; hasPdf: boolean; onSelect: () => void }) {
   return (
     <div style={rowStyle}>
     <button onClick={onSelect} aria-pressed={active} style={rowSelectStyle}>
@@ -291,8 +284,8 @@ function BookRow({ entry, percent, active, hasFullPdf, onSelect }: { entry: Book
         <span style={{ display: 'block', fontSize: 11.5, color: '#8a877e', marginTop: 1 }}>{entry.author}</span>
       </span>
     </button>
-    {active && hasFullPdf && (
-      <Link href={`/book-study/pdf/${entry.id}`} className="tap" style={fullPdfStyle}>Full PDF</Link>
+    {active && hasPdf && (
+      <Link href={`/book-study/pdf/${entry.id}`} className="tap" style={viewPdfStyle}>View PDF</Link>
     )}
     <span title="Completed" style={{ flexShrink: 0, fontSize: 12.5, fontWeight: 600, color: '#6a675f', fontVariantNumeric: 'tabular-nums' }}>{percent}</span>
     </div>
@@ -345,7 +338,7 @@ const rowSelectStyle: React.CSSProperties = {
   textAlign: 'left',
 }
 
-const fullPdfStyle: React.CSSProperties = {
+const viewPdfStyle: React.CSSProperties = {
   flexShrink: 0,
   display: 'inline-flex',
   alignItems: 'center',

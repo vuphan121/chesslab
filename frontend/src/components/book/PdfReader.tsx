@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
-import { getPdfBook } from '@/lib/api/client'
-import { getLastPdfPage, saveLastPdfPage } from '@/lib/books/pdfPosition'
 
 const PAGE_GAP = 10
 const MAX_PAGE_WIDTH = 900
@@ -12,35 +10,6 @@ const MAX_ZOOM = 3
 const ZOOM_STEP = 0.25
 const RENDER_AHEAD = 2
 const SAVE_DELAY_MS = 400
-
-interface Props {
-  bookId: string
-  title: string
-}
-
-export default function PdfReader({ bookId, title }: Props) {
-  const [data, setData] = useState<ArrayBuffer | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let active = true
-    getPdfBook(bookId)
-      .then((buffer) => { if (active) setData(buffer) })
-      .catch((err: unknown) => { if (active) setError(err instanceof Error ? err.message : 'Unable to load this book.') })
-    return () => { active = false }
-  }, [bookId])
-
-  return (
-    <PdfViewer
-      data={data}
-      error={error}
-      title={title}
-      startPage={getLastPdfPage(bookId)}
-      targetKey={bookId}
-      onPageChange={(n) => saveLastPdfPage(bookId, n)}
-    />
-  )
-}
 
 interface ViewerProps {
   data: ArrayBuffer | null
@@ -51,7 +20,7 @@ interface ViewerProps {
   onPageChange?: (page: number) => void
 }
 
-export function PdfViewer({ data, error: loadError, title, startPage, targetKey, onPageChange }: ViewerProps) {
+export default function PdfViewer({ data, error: loadError, title, startPage, targetKey, onPageChange }: ViewerProps) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
   const [aspect, setAspect] = useState(1.4)
   const [openError, setOpenError] = useState<string | null>(null)
