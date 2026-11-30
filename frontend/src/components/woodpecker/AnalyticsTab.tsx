@@ -2,9 +2,19 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { getWoodpeckerRunAttempts, listWoodpeckerRuns, type WoodpeckerRun, type WoodpeckerRunAttempt } from '@/lib/api/client'
+import { useIsPhoneLike } from '@/hooks/useViewportWidth'
 import { cardStyle, formatDuration, runLabel } from './format'
 
 const BLOCK = 100
+const PLOT = 140
+const AXIS = 36
+const TIME_STEPS = [1, 2, 5, 10, 15, 20, 30, 60, 90, 120, 180, 300, 600]
+
+const timeScale = (peak: number) => {
+  const step = TIME_STEPS.find((s) => peak <= s * 4) ?? Math.ceil(peak / 2400) * 600
+  const count = Math.max(1, Math.ceil(peak / step))
+  return Array.from({ length: count + 1 }, (_, i) => i * step)
+}
 const COLORS = ['#b4b1a8', '#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#6250d6', '#e34948', '#e87ba4']
 
 const points = (x: WoodpeckerRunAttempt) => (x.solved ? 1 : x.outcome === 'half' ? 0.5 : 0)
@@ -174,12 +184,12 @@ export default function AnalyticsTab({ onOpen }: { onOpen: (puzzle: number) => v
             metric="time"
             chosen={chosen}
             colorOf={colorOf}
-            max={Math.max(1, ...blocks.flatMap((b) => b.time.map((v) => v ?? 0)))}
+            ticks={timeScale(Math.max(1, ...blocks.flatMap((b) => b.time.map((v) => v ?? 0))))}
             lowerBetter
             tone={tone}
             signed={signed}
           />
-          <Chart title={`Accuracy per ${BLOCK}`} blocks={blocks} metric="acc" chosen={chosen} colorOf={colorOf} max={100} lowerBetter={false} tone={tone} signed={signed} />
+          <Chart title={`Accuracy per ${BLOCK}`} blocks={blocks} metric="acc" chosen={chosen} colorOf={colorOf} ticks={[0, 25, 50, 75, 100]} lowerBetter={false} tone={tone} signed={signed} />
         </>
       )}
 
@@ -212,7 +222,7 @@ function Chart({
   metric,
   chosen,
   colorOf,
-  max,
+  ticks,
   lowerBetter,
   tone,
   signed,
@@ -222,68 +232,89 @@ function Chart({
   metric: 'time' | 'acc'
   chosen: WoodpeckerRun[]
   colorOf: (cycle: number) => string
-  max: number
+  ticks: number[]
   lowerBetter: boolean
   tone: Tone
   signed: Signed
 }) {
   const n = chosen.length
   const [hot, setHot] = useState<string | null>(null)
+  const { compact } = useIsPhoneLike()
+  const max = ticks[ticks.length - 1]
+  const unit = metric === 'time' ? 's' : '%'
+  const columns = { display: 'grid', gridTemplateColumns: `repeat(${blocks.length}, minmax(0, 1fr))`, gap: compact ? 2 : 4, marginLeft: AXIS }
+  const cell = { display: 'flex', justifyContent: 'center', fontSize: 10, lineHeight: 1, height: 10, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } as const
   return (
     <div style={cardStyle}>
-      <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 10 }}>{title}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${blocks.length}, minmax(0, 1fr))`, gap: 4, alignItems: 'end' }}>
+      <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>{title}</div>
+      <div style={{ position: 'relative', height: PLOT }}>
+        {ticks.map((t) => (
+          <div key={t} style={{ position: 'absolute', left: 0, right: 0, bottom: (t / max) * PLOT, height: 0 }}>
+            <span style={{ position: 'absolute', left: 0, width: AXIS - 6, top: -5, textAlign: 'right', fontSize: 10, lineHeight: 1, color: '#a3a099', fontVariantNumeric: 'tabular-nums' }}>
+              {t}
+              {unit}
+            </span>
+            <div style={{ position: 'absolute', left: AXIS, right: 0, top: 0, height: 1, background: t === 0 ? '#c9c6bd' : '#eeece6' }} />
+          </div>
+        ))}
+        <div style={{ ...columns, position: 'relative' }}>
+          {blocks.map((block) => (
+            <div key={block.start} style={{ height: PLOT, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 1, minWidth: 0, padding: compact ? '0 2px' : 0 }}>
+              {block[metric].map((v, i) => {
+                const key = `${block.start}:${chosen[i].cycle}`
+                const label = v == null ? '' : metric === 'time' ? `${Math.round(v)} s` : `${Math.round(v)}%`
+                return (
+                  <div
+                    key={chosen[i].cycle}
+                    onMouseEnter={() => setHot(key)}
+                    onMouseLeave={() => setHot((k) => (k === key ? null : k))}
+                    onClick={() => setHot((k) => (k === key ? null : key))}
+                    style={{ position: 'relative', flex: 1, maxWidth: 14, height: `${v ? Math.max(2, (v / max) * 100) : 0}%`, background: colorOf(chosen[i].cycle), borderRadius: '3px 3px 0 0', cursor: 'default' }}
+                  >
+                    {hot === key && label && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          bottom: '100%',
+                          left: '50%',
+                          transform: 'translate(-50%, -4px)',
+                          zIndex: 5,
+                          padding: '2px 6px',
+                          borderRadius: 6,
+                          background: '#37352f',
+                          color: '#fff',
+                          fontSize: 11,
+                          fontWeight: 600,
+                          whiteSpace: 'nowrap',
+                          pointerEvents: 'none',
+                        }}
+                      >
+                        {label}
+                      </span>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{ ...columns, marginTop: 8 }}>
+        {blocks.map((block, i) => (
+          <span key={block.start} style={{ ...cell, color: '#a3a099' }}>
+            {!compact || i % 2 === 1 || i === blocks.length - 1 ? block.end : ''}
+          </span>
+        ))}
+      </div>
+      <div style={{ ...columns, marginTop: 6 }}>
         {blocks.map((block) => {
-          const values = block[metric]
-          const last = values[n - 1]
-          const before = values[n - 2]
+          const last = block[metric][n - 1]
+          const before = block[metric][n - 2]
           const diff = n >= 2 && last != null && before != null ? last - before : null
           return (
-            <div key={block.start} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, minWidth: 0 }}>
-              <div style={{ height: 110, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 1 }}>
-                {values.map((v, i) => {
-                  const key = `${block.start}:${chosen[i].cycle}`
-                  const label = v == null ? '' : metric === 'time' ? `${Math.round(v)} s` : `${Math.round(v)}%`
-                  return (
-                    <div
-                      key={chosen[i].cycle}
-                      onMouseEnter={() => setHot(key)}
-                      onMouseLeave={() => setHot((k) => (k === key ? null : k))}
-                      onClick={() => setHot((k) => (k === key ? null : key))}
-                      style={{ position: 'relative', flex: 1, maxWidth: 14, height: `${v ? Math.max(2, (v / max) * 100) : 0}%`, background: colorOf(chosen[i].cycle), borderRadius: '3px 3px 0 0', cursor: 'default' }}
-                    >
-                      {hot === key && label && (
-                        <span
-                          style={{
-                            position: 'absolute',
-                            bottom: '100%',
-                            left: '50%',
-                            transform: 'translate(-50%, -4px)',
-                            zIndex: 5,
-                            padding: '2px 6px',
-                            borderRadius: 6,
-                            background: '#37352f',
-                            color: '#fff',
-                            fontSize: 11,
-                            fontWeight: 600,
-                            whiteSpace: 'nowrap',
-                            pointerEvents: 'none',
-                          }}
-                        >
-                          {label}
-                        </span>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-              <span style={{ fontSize: 10, fontWeight: 600, lineHeight: 1, minHeight: 10, color: diff == null ? 'transparent' : tone(diff, lowerBetter) }}>
-                {diff == null ? '.' : signed(diff)}
-              </span>
-              <span style={{ fontSize: 10, color: '#a3a099', lineHeight: 1, writingMode: 'vertical-rl', transform: 'rotate(180deg)', whiteSpace: 'nowrap' }}>
-                {block.start}–{block.end}
-              </span>
-            </div>
+            <span key={block.start} style={{ ...cell, fontWeight: 600, color: diff == null ? undefined : tone(diff, lowerBetter) }}>
+              {diff == null ? '' : signed(diff)}
+            </span>
           )
         })}
       </div>
