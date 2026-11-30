@@ -21,6 +21,8 @@ const CATEGORIES: { name: string; matches: (book: BookSummary) => boolean }[] = 
   { name: 'Mauricio Flores Rios', matches: (book) => book.author.includes('Flores Rios') },
 ]
 
+const isPuzzleBook = (book: BookSummary) => /turbo-charge your tactics/i.test(book.title)
+
 interface BookEntry {
   id: string
   title: string
@@ -28,7 +30,7 @@ interface BookEntry {
 }
 
 function groupBooks(books: BookSummary[]) {
-  const categoryOf = (book: BookSummary) => CATEGORIES.find((category) => category.matches(book))?.name ?? UNCATEGORIZED
+  const categoryOf = (book: BookSummary) => isPuzzleBook(book) ? PUZZLE_BOOKS : CATEGORIES.find((category) => category.matches(book))?.name ?? UNCATEGORIZED
   const grouped = (name: string) => ({
     name,
     books: books
@@ -38,7 +40,7 @@ function groupBooks(books: BookSummary[]) {
   })
   return [
     ...CATEGORIES.map((category) => grouped(category.name)),
-    { name: PUZZLE_BOOKS, books: [{ id: WOODPECKER_ID, title: 'Woodpecker', author: 'Woodpecker Method' }] },
+    { name: PUZZLE_BOOKS, books: [{ id: WOODPECKER_ID, title: 'Woodpecker', author: 'Woodpecker Method' }, ...grouped(PUZZLE_BOOKS).books] },
     grouped(UNCATEGORIZED),
   ].filter((group) => group.books.length > 0)
 }

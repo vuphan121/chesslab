@@ -516,3 +516,34 @@ which is what the diagram prints. No board was edited. These checks do not prove
 "see the question in the book page" as the prompt.
 
 Backblaze uploads failed several times with timeouts or dropped connections; each worked on retry.
+
+## Turbo-Charge Your Tactics 1 and 2 (puzzle books)
+
+Sources: `book-sources/Turbo-Charge Your Tactics <1|2> <subtitle> - Mykhaylo Oleksiyenko & Vladimir Grabinsky.pdf`,
+scans with an OCR text layer. Book ids `turbo-charge-tactics-1` (270 exercises, 8 chapters) and
+`turbo-charge-tactics-2` (197 exercises, 7 chapters). Every item is a puzzle. An app chapter is one
+exercise chapter plus its solutions chapter, as original pages. Run from the repo root, once per
+volume:
+
+1. `python tools/book-board-parser/parse_turbo.py <volume> <pdf>` (`--detect-only`,
+   `--retry-errors`, `--recheck` as in the other parsers). Chapter ranges come from the title pages;
+   the diagram count of each chapter must equal its printed range. Detections that match no solution
+   diagram are dropped (two non-boards in Volume 2). Side to move comes from the printed triangle.
+   Each solution page is found by matching the exercise diagram against the solution diagrams.
+2. `python tools/book-board-parser/split_turbo.py <volume> <pdf>`.
+3. From `backend/`: `uploadbookchapter` for each chapter, then
+   `go run ./cmd/importturbo -volume <volume>` (dry run; `-apply` writes to Neon).
+4. `book_sections.py` (`--numbers 1-8` or `1-7`), then `uploadbooksections`.
+
+Fixed values in the parser:
+
+- Volume 1 exercises 20-22 have no triangle on the scan; their side is from the first printed move
+  of the solution (20 White, 21 and 22 Black).
+- ChessOCR read the White queen on b6 in Volume 2 exercise 84 as black. `CORRECTIONS` fixes it.
+
+Checks on 2026-11-30: all 467 boards were read (12 after a retry for network timeouts) and are legal
+positions. The solution's first move, matched against the noisy text layer, was legal on 221 of 270
+and 172 of 197 boards; the rest are not confirmed by this check. Square comparison across all 29,888
+squares of both books, which caught 599 of 600 planted wrong labels in its five-neighbour form,
+found the exercise 84 error. A stricter nearest-label pass then flagged four squares: that one and
+three White queens that were correct on the page. These checks cannot prove every square.
