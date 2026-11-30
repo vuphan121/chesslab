@@ -26,6 +26,7 @@ export default function UpdateWatcher({ authed }: { authed: boolean }) {
     let busy = false
     let found = false
     let stopped = false
+    let seen: { build: string; at: number } | null = null
 
     const check = async () => {
       if (busy || found || stopped || document.visibilityState !== 'visible' || !navigator.onLine) return
@@ -35,7 +36,8 @@ export default function UpdateWatcher({ authed }: { authed: boolean }) {
         if (!res.ok) return
         const frontendLatest = (await res.json())?.build
         if (typeof frontendLatest !== 'string' || frontendLatest === 'unknown' || frontendLatest === current) return
-        const latest = updateReady(current, frontendLatest, await getBackendBuild())
+        if (seen?.build !== frontendLatest) seen = { build: frontendLatest, at: Date.now() }
+        const latest = updateReady(current, frontendLatest, await getBackendBuild(), Date.now() - seen.at)
         if (!latest) return
         if (await refreshAppShell()) {
           found = true
