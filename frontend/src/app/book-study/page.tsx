@@ -128,13 +128,11 @@ export default function BookStudyPage() {
 
   return (
     <main className="min-h-screen bg-[#e8e8e6] pb-6 sm:pb-10">
-      <TopBar right={(
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <button onClick={restart} title="Back to the book list" className="tap" style={backButton}>← Back</button>
-          <span style={{ fontSize: 12, fontWeight: 600, color: '#6a675f', background: '#f0efe9', padding: '6px 13px', borderRadius: 8 }}>{book.title}</span>
-        </span>
-      )} />
-      <div style={{ ...topWrap, background: '#e8e8e6', marginTop: 24 }}>
+      <TopBar right={<span style={{ fontSize: 12, fontWeight: 600, color: '#6a675f', background: '#f0efe9', padding: '6px 13px', borderRadius: 8 }}>{book.title}</span>} />
+      <div style={{ display: 'flex', padding: '4px 6px 0' }}>
+        <button onClick={restart} title="Back to the book list" className="tap" style={backButton}>← Back</button>
+      </div>
+      <div style={{ ...topWrap, background: '#e8e8e6', marginTop: 0 }}>
         <div style={{ display: 'grid', gridTemplateColumns: isNarrow ? '1fr' : sidebarsHidden ? `${centerWidth}px` : `${SECTIONS_WIDTH}px ${centerWidth}px ${PDF_WIDTH}px`, gap: COLUMN_GAP, alignItems: 'stretch', paddingLeft: sidebarsHidden && !isNarrow ? sideExtras : 0 }}>
           {!(sidebarsHidden && !isNarrow) && <aside style={{ height: isNarrow ? 260 : frameHeight, minHeight: 0, order: isNarrow ? 1 : undefined, display: 'flex', flexDirection: 'column' }}>
             <ChapterSections items={chapterItems} startIndex={chapterStartIndex} activeItemId={current.item.id} completedItemIds={completedItemIds} busy={busy} onSelect={goToIndex} />
@@ -249,7 +247,7 @@ function navBtn(enabled: boolean): React.CSSProperties {
 }
 
 const primaryButton: React.CSSProperties = { fontSize: 13, fontWeight: 600, padding: '9px 20px', borderRadius: 8, border: 'none', background: '#4a90d9', color: '#fff', cursor: 'pointer' }
-const backButton: React.CSSProperties = { flexShrink: 0, height: 30, border: '1px solid #eae8e2', borderRadius: 8, background: '#fff', color: '#6a675f', padding: '0 11px', cursor: 'pointer', fontSize: 12, fontWeight: 600 }
+const backButton: React.CSSProperties = { height: 22, border: '1px solid #dddbd4', borderRadius: 5, background: '#fff', color: '#6a675f', padding: '0 7px', cursor: 'pointer', fontSize: 11, fontWeight: 600, lineHeight: 1 }
 const flipButton: React.CSSProperties = { width: 30, height: 30, border: '1px solid #eae8e2', background: '#fff', borderRadius: 6, color: '#77746c', cursor: 'pointer', fontSize: 16, lineHeight: 1 }
 const analysisButton: React.CSSProperties = { height: 30, border: '1px solid #dbe8f4', borderRadius: 6, padding: '0 9px', cursor: 'pointer', fontSize: 11, fontWeight: 700 }
 const completeButton: React.CSSProperties = { height: 30, border: '1px solid', borderRadius: 6, padding: '0 9px', cursor: 'pointer', fontSize: 11, fontWeight: 700 }
