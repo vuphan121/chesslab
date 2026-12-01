@@ -15,6 +15,7 @@ PDF = "book-sources/Grandmaster Preparation/Grandmaster Preparation Attack and D
 ROOT = Path("tmp/attack-and-defence")
 OPENER = re.compile(r"^Chapter\s+(\d{1,2}|\?)$")
 END = "Name Index"
+BOOK_PAGE_OFFSET = -2
 NAMES = (
     "Include all the Pieces in the Attack", "Momentum", "Colour", "Quantity beats Quality", "Attack the Weakest Square",
     "Attack the Strongest Square", "Evolution/Revolution", "Kill Zone", "Only Move", "Comparison", "Prophylaxis",
@@ -67,7 +68,7 @@ def main() -> None:
         output = ROOT / f"chapter-{chapter}"
         current = argparse.Namespace(
             pdf=PDF, chapter=chapter, first_master_page=first, last_master_page=last, output=str(output),
-            book_page_offset=-2, diagram_start=1, dpi=200, minimum_board_edge=175, crop_margin=0.035,
+            book_page_offset=BOOK_PAGE_OFFSET, diagram_start=1, dpi=200, minimum_board_edge=175, crop_margin=0.035,
             endpoint=parser.DEFAULT_ENDPOINT, delay_seconds=5.2, retry_errors=args.retry_errors,
         )
         candidates = output / "candidates.json"

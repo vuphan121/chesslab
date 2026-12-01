@@ -23,6 +23,7 @@ type bookInfo struct {
 var books = map[string]bookInfo{
 	"attack-and-defence":      {"ad", "Grandmaster Preparation: Attack & Defence"},
 	"calculation":             {"calc", "Grandmaster Preparation: Calculation"},
+	"strategic-play":          {"sp", "Grandmaster Preparation: Strategic Play"},
 	"thinking-inside-the-box": {"titb", "Grandmaster Preparation: Thinking Inside the Box"},
 }
 
@@ -109,7 +110,7 @@ func playable(id string, item book.Item) error {
 }
 
 func main() {
-	id := flag.String("book", "", "calculation, thinking-inside-the-box or attack-and-defence")
+	id := flag.String("book", "", "calculation, thinking-inside-the-box, attack-and-defence or strategic-play")
 	root := flag.String("root", "", "parser output root (default ../tmp/<book>)")
 	maxFailed := flag.Float64("max-failed-ratio", 0.10, "attach a solution's author line only if at most this share of its moves failed to parse")
 	outPath := flag.String("out", "", "also write the book JSON to this file (for a local overlay; never touches Neon)")
@@ -117,7 +118,7 @@ func main() {
 	flag.Parse()
 	info, ok := books[*id]
 	if !ok {
-		log.Fatal("-book must be calculation, thinking-inside-the-box or attack-and-defence")
+		log.Fatal("-book must be calculation, thinking-inside-the-box, attack-and-defence or strategic-play")
 	}
 	if *root == "" {
 		*root = "../tmp/" + *id

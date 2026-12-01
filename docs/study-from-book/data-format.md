@@ -351,6 +351,31 @@ Run from the repo root:
 4. From `backend/`: `go run ./cmd/importaagaard -book attack-and-defence` (dry run; `-apply` writes to Neon).
 5. `book_sections.py` (`--numbers 1-13`), then `uploadbooksections`.
 
+## Grandmaster Preparation: Strategic Play
+
+Source: `book-sources/Grandmaster Preparation/Grandmaster Preparation Strategic Play - Jacob Aagaard.pdf` (306 pages),
+with a text layer. Book id `strategic-play`, 5 chapters, 898 diagrams: 123 puzzles (28, 26, 23, 28 and 18) and 775
+lessons. Master PDF page = printed page + 1. It reuses the Attack & Defence tools with its own PDF and chapter
+ranges. Run from the repo root:
+
+1. `python tools/book-board-parser/parse_strategic_play.py` (about 80 minutes of ChessOCR, resumable;
+   `--detect-only` skips ChessOCR). Chapter ranges are fixed in the file and checked against the chapter title pages.
+2. `python tools/book-board-parser/build_strategic_play.py` (`--check-only` compares exercise counts with the
+   solution headings in the text layer). `SOLUTION_MASTER_PAGES` fixes the solution pages of exercises 1.9 and
+   4.10, whose headings share a text row with the other column.
+3. `python tools/book-board-parser/split_strategic_play.py`, then `uploadbookchapter` for chapters 1-5.
+4. From `backend/`: `go run ./cmd/importaagaard -book strategic-play` (dry run; `-apply` writes to Neon).
+5. `book_sections.py` (`--numbers 1-5`), then `uploadbooksections`.
+
+No author lines are attached: the figurine templates do not read this book's bishop, so no solution line parsed
+cleanly. For the same reason `build-report.txt` lists many "marker says w, solution text starts with b" warnings.
+The side to move is the printed triangle.
+
+Checks on 2026-12-01: all 898 boards were read and every stored position is legal in python-chess. On 117 of the
+123 exercise boards a numbered move in the solution text lands on a square the stored side can move to. The other
+six (1.7, 1.15, 2.6, 3.14, 3.15, 5.15) are not confirmed by that check. These checks do not prove every square.
+763 diagrams have no turn marker and default to White. No board was edited.
+
 ## Build Up Your Chess 1: exercises in chapters 3-24
 
 `importparsedboards` imports every diagram of chapters 3-24 as a lesson. Each of
