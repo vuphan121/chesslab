@@ -93,6 +93,8 @@ func NewRouter(h *Handler) http.Handler {
 		r.Get("/api/user-settings", h.GetUserSettings)
 		r.Put("/api/user-settings", h.SaveUserSettings)
 
+		r.Post("/api/activity", h.RecordActivity)
+
 		r.Get("/api/analytics", h.Analytics)
 		r.Get("/api/statistics", h.GetStatistics)
 		r.Post("/api/statistics/sync-puzzles", h.SyncPuzzles)

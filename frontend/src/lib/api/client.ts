@@ -2,6 +2,7 @@ import type { Color, MoveNode, PieceType } from '@/lib/chess/types'
 import type { Repertoire, RepertoireSummary } from '@/lib/trainer/types'
 import type { Book, BookSummary } from '@/lib/books/types'
 import { getToken, setToken, clearToken } from '@/lib/auth/token'
+import type { ActivityEvent, SendResult } from '@/lib/activity/tracker'
 import { fetchPdfWithCache } from '@/lib/books/pdfCache'
 import { ApiError, isRetryable } from '@/lib/offline/errors'
 import { cacheFirst, deleteCache, dropCachedRepertoiresExcept, enqueue, listOutbox, networkFirst, readCache, refreshCache, removeOutboxItem, writeCache } from '@/lib/offline/cache'
@@ -42,6 +43,17 @@ async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
   const refreshed = res.headers.get('X-Refreshed-Token')
   if (refreshed && sentToken && getToken() === sentToken) setToken(refreshed)
   return res
+}
+
+export async function sendActivity(events: ActivityEvent[]): Promise<SendResult> {
+  const res = await apiFetch(`${API}/api/activity`, {
+    method: 'POST',
+    headers: { ...authHeader(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ events }),
+    signal: AbortSignal.timeout(20000),
+  })
+  if (res.ok) return 'sent'
+  return res.status === 400 || res.status === 413 ? 'rejected' : 'retry'
 }
 
 export function pingBackend(): void {

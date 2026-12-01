@@ -5,6 +5,7 @@ import { getToken, onAuthChange } from '@/lib/auth/token'
 import { pingBackend } from '@/lib/api/client'
 import { prepareSound } from '@/lib/sound'
 import Login from './Login'
+import ActivityTracker from '@/components/activity/ActivityTracker'
 import UserSettingsProvider from '@/components/settings/UserSettingsProvider'
 import OfflineSync from '@/components/pwa/OfflineSync'
 import OfflineBadge from '@/components/pwa/OfflineBadge'
@@ -37,6 +38,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     <UserSettingsProvider>
       <UpdateWatcher authed />
       <OfflineSync />
+      <ActivityTracker />
       <OfflineBadge />
       {children}
     </UserSettingsProvider>

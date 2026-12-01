@@ -425,3 +425,16 @@ CREATE TABLE IF NOT EXISTS woodpecker_runs (
 ALTER TABLE woodpecker_runs ADD COLUMN IF NOT EXISTS start_puzzle INT NOT NULL DEFAULT 1;
 
 ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS board_theme TEXT NOT NULL DEFAULT 'icy-sea';
+
+CREATE TABLE IF NOT EXISTS user_activity (
+    username TEXT NOT NULL CONSTRAINT user_activity_user_fk
+        REFERENCES users (username) ON DELETE CASCADE,
+    event_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    occurred_at TIMESTAMPTZ NOT NULL,
+    received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (username, event_id)
+);
+
+CREATE INDEX IF NOT EXISTS user_activity_time_idx
+    ON user_activity (username, occurred_at);
