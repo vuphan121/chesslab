@@ -18,14 +18,17 @@ import (
 type bookInfo struct {
 	prefix string
 	title  string
+	author string
 }
 
 var books = map[string]bookInfo{
-	"attack-and-defence":      {"ad", "Grandmaster Preparation: Attack & Defence"},
-	"calculation":             {"calc", "Grandmaster Preparation: Calculation"},
-	"endgame-play":            {"ep", "Grandmaster Preparation: Endgame Play"},
-	"strategic-play":          {"sp", "Grandmaster Preparation: Strategic Play"},
-	"thinking-inside-the-box": {"titb", "Grandmaster Preparation: Thinking Inside the Box"},
+	"attack-and-defence":         {"ad", "Grandmaster Preparation: Attack & Defence", "Jacob Aagaard"},
+	"calculation":                {"calc", "Grandmaster Preparation: Calculation", "Jacob Aagaard"},
+	"endgame-play":               {"ep", "Grandmaster Preparation: Endgame Play", "Jacob Aagaard"},
+	"strategic-play":             {"sp", "Grandmaster Preparation: Strategic Play", "Jacob Aagaard"},
+	"thinking-inside-the-box":    {"titb", "Grandmaster Preparation: Thinking Inside the Box", "Jacob Aagaard"},
+	"mastering-positional-chess": {"mpc", "Mastering Positional Chess", "Daniel Naroditsky"},
+	"mastering-complex-endgames": {"mce", "Mastering Complex Endgames", "Daniel Naroditsky"},
 }
 
 type parsedItem struct {
@@ -111,7 +114,7 @@ func playable(id string, item book.Item) error {
 }
 
 func main() {
-	id := flag.String("book", "", "calculation, thinking-inside-the-box, attack-and-defence, strategic-play or endgame-play")
+	id := flag.String("book", "", "calculation, thinking-inside-the-box, attack-and-defence, strategic-play, endgame-play, mastering-positional-chess or mastering-complex-endgames")
 	root := flag.String("root", "", "parser output root (default ../tmp/<book>)")
 	maxFailed := flag.Float64("max-failed-ratio", 0.10, "attach a solution's author line only if at most this share of its moves failed to parse")
 	outPath := flag.String("out", "", "also write the book JSON to this file (for a local overlay; never touches Neon)")
@@ -119,7 +122,7 @@ func main() {
 	flag.Parse()
 	info, ok := books[*id]
 	if !ok {
-		log.Fatal("-book must be calculation, thinking-inside-the-box, attack-and-defence, strategic-play or endgame-play")
+		log.Fatal("-book must be calculation, thinking-inside-the-box, attack-and-defence, strategic-play, endgame-play, mastering-positional-chess or mastering-complex-endgames")
 	}
 	if *root == "" {
 		*root = "../tmp/" + *id
@@ -135,7 +138,7 @@ func main() {
 		log.Fatalf("decode study.json: %v", err)
 	}
 
-	out := book.Book{ID: *id, Title: info.title, Author: "Jacob Aagaard"}
+	out := book.Book{ID: *id, Title: info.title, Author: info.author}
 	missing, illegal, unknownSide, puzzles, lines := 0, 0, 0, 0, 0
 	for _, parsed := range source.Chapters {
 		chapter := book.Chapter{ID: fmt.Sprintf("%s-ch%d", info.prefix, parsed.Number), Number: parsed.Number, Name: parsed.Name}

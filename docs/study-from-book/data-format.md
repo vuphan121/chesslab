@@ -395,6 +395,41 @@ Checks on 2026-12-01: all 703 boards were read (four after a retry) and every po
 On 429 of the 430 exercise boards a numbered move in the solution text lands on a square the stored side can move
 to; 11.7 is not confirmed. 212 diagrams have no turn marker and default to White. No board was edited.
 
+## Naroditsky: Mastering Positional Chess and Mastering Complex Endgames
+
+Sources: `book-sources/Naroditsky/Mastering <Positional Chess|Complex Endgames> - Daniel Naroditsky.pdf`.
+Book ids `mastering-positional-chess` (6 chapters, 71 lessons, 16 puzzles) and `mastering-complex-endgames`
+(6 chapters, 134 lessons, 24 puzzles). Neither has author lines. Run from the repo root, once per book id:
+
+1. `python tools/book-board-parser/parse_naroditsky.py <id>` (`--detect-only` skips ChessOCR). A diagram is an item
+   if it has a side square to its left (hollow White, filled Black): the first diagram of a game, or an exercise.
+   `UNMARKED_GAME_STARTS` lists games that start from move 1, whose first diagram has no square; their side was read
+   from the printed move next to the diagram. Positional Chess diagrams of that kind were found by locating the
+   player-name headers, Complex Endgames ones from the gaps in the game numbering.
+2. `python tools/book-board-parser/build_naroditsky.py <id>` writes `study.json` and the chapter PDFs. A chapter PDF is
+   its own pages plus the solution pages its exercises use. Exercise pages, labels and solution pages are fixed
+   tables in the file.
+3. From `backend/`: `uploadbookchapter` for chapters 1-6, then `go run ./cmd/importaagaard -book <id>` (the importer
+   is shared with the Aagaard books; the author comes from its table).
+4. `book_sections.py` (`--numbers 1-6`), then `uploadbooksections`. For Complex Endgames the tool names the last
+   section "After chapter 5", because the solution pages are also in chapters 2-5. Before uploading, set its title to
+   "End matter" and `afterChapter` to 6 in `sections.json`.
+
+**Diagrams printed from Black's side.** The boards have no coordinates. Complex Endgames exercises 3.5 and 3.6 are
+printed upside down on the exercise page and the right way up beside their solutions
+(`PRINTED_FROM_BLACK_SIDE` rotates them). The rotated boards match the solution diagrams and the first three
+solution moves are legal. A flipped diagram still parses as a legal position, so check for this in any book without
+coordinates.
+
+Fixed value: `CORRECTIONS` removes a rook ChessOCR invented on c7 on Positional Chess page 177.
+
+Checks on 2026-12-01: all stored positions are legal in python-chess. The reprinted solution diagrams were read as
+a second reading: all 24 Complex Endgames exercises match (two after rotation), and 13 of 16 Positional Chess
+exercises match exactly. The other three (4.1, 4.3, 5.2) differ by one square, where the exercise crop shows the
+first reading is right. On the diagrams whose side was read from a move, the moved piece is on the square the move
+names (29 Positional Chess, 4 Complex Endgames). Lesson boards have no second reading. A pawn and king direction
+scan found no other lesson that looks upside down, but it cannot prove it.
+
 ## Build Up Your Chess 1: exercises in chapters 3-24
 
 `importparsedboards` imports every diagram of chapters 3-24 as a lesson. Each of
