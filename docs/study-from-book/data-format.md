@@ -334,6 +334,23 @@ Corrected squares, as chapter/diagram square (reapply these after a fresh parse)
   7/16 c8, 8/2 a4, 10/39 a8, 11/1 g8, 11/5 a2, 12/73 f8.
 - Thinking Inside the Box, queens: 10/15 d6 black to white, 3/24 a5 white to black.
 
+## Grandmaster Preparation: Attack & Defence
+
+Source: `book-sources/Grandmaster Preparation Attack and Defence - Jacob Aagaard.pdf`, with a text layer.
+Book id `attack-and-defence`, 13 chapters, 315 puzzles and 287 lessons. Master PDF page = printed page + 2.
+Run from the repo root:
+
+1. `python tools/book-board-parser/parse_attack_defence.py` finds the chapter ranges from the chapter
+   title pages and the Name Index, then finds boards and turn triangles and reads placements with
+   ChessOCR (resumable; `--detect-only` skips ChessOCR).
+2. `python tools/book-board-parser/build_attack_defence.py` writes `tmp/attack-and-defence/study.json`
+   and `build-report.txt`. Exercises are the turn-marked boards on pages with at least two of them.
+   Solution headings and author lines come from page OCR (`--check-only` only compares exercise counts
+   with the headings in the text layer, and needs no OCR).
+3. `python tools/book-board-parser/split_attack_defence.py`, then `uploadbookchapter` for chapters 1-13.
+4. From `backend/`: `go run ./cmd/importaagaard -book attack-and-defence` (dry run; `-apply` writes to Neon).
+5. `book_sections.py` (`--numbers 1-13`), then `uploadbooksections`.
+
 ## Build Up Your Chess 1: exercises in chapters 3-24
 
 `importparsedboards` imports every diagram of chapters 3-24 as a lesson. Each of
