@@ -7,7 +7,7 @@ starts on the page whose text layer has its "Solution N" heading. Placements com
 second reading. Writes study.json and pdf/chapter-16.pdf (exercise pages followed by the solutions, so
 "View solution" jumps inside one file). Nothing is written to Neon or B2.
 
-    python parse_endgame100_exercises.py "book-sources/100 Endgame Patterns You Must Know - Jesus de la Villa.pdf" [--detect-only]
+    python parse_endgame100_exercises.py "book-sources/Endgames/100 Endgame Patterns You Must Know - Jesus de la Villa.pdf" [--detect-only]
 """
 
 from __future__ import annotations

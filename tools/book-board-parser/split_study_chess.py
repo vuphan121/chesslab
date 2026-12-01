@@ -8,7 +8,7 @@ the original page. Preview questions need no extra page: their answers are later
 A chapter with no positions is skipped, so book_sections.py serves its pages as a section.
 Writes pdf/chapter-N.pdf and study.json next to positions.json.
 
-    python split_study_chess.py "book-sources/How To Study Chess On Your Own - Davorin Kuljasevic.pdf"
+    python split_study_chess.py "book-sources/How to Study Chess on Your Own/How To Study Chess On Your Own - Davorin Kuljasevic.pdf"
 """
 
 import json

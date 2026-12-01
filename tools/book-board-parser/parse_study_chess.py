@@ -9,7 +9,7 @@ The k-th "(back to the PREVIEW)" marker of a chapter answers its k-th Preview qu
 Placements come from ChessOCR (5.2 s apart, checkpointed) and are checked with python-chess.
 Writes positions.json; nothing is written to Neon or B2.
 
-    python parse_study_chess.py "book-sources/How To Study Chess On Your Own - Davorin Kuljasevic.pdf" [--detect-only]
+    python parse_study_chess.py "book-sources/How to Study Chess on Your Own/How To Study Chess On Your Own - Davorin Kuljasevic.pdf" [--detect-only]
 """
 
 from __future__ import annotations

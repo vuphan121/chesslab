@@ -9,7 +9,7 @@ python-chess: games that print their moves from move 1 are replayed and compared
 and the moves printed after a diagram must be legal in it, which also gives the side to move.
 Writes positions.json; nothing is written to Neon or B2.
 
-    python parse_chess_imbalances.py "book-sources/Chess Imbalances A Grandmaster Guide - Mauricio Flores Rios.pdf" [--detect-only]
+    python parse_chess_imbalances.py "book-sources/Mauricio Flores Rios/Chess Imbalances A Grandmaster Guide - Mauricio Flores Rios.pdf" [--detect-only]
 """
 
 from __future__ import annotations

@@ -5,7 +5,7 @@ Each chapter-N.pdf holds the chapter's own pages followed by the pages with its 
 "View solution" can jump inside the same file. Writes pdf/chapter-N.pdf and study.json (positions plus
 chapter-local solution pages) next to positions.json.
 
-    python split_endgame_workbook.py "book-sources/The 100 Endgames You Must Know Workbook - Jesus de la Villa.pdf"
+    python split_endgame_workbook.py "book-sources/Endgames/The 100 Endgames You Must Know Workbook - Jesus de la Villa.pdf"
 """
 
 import json

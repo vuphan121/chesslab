@@ -6,7 +6,7 @@ chapter-11.pdf starts with one page per exercise holding only the header, diagra
 the "Show/Hide Solution" button), followed by the original chapter pages, which "View solution" opens.
 Writes pdf/chapter-N.pdf and study.json next to positions.json.
 
-    python split_chess_imbalances.py "book-sources/Chess Imbalances A Grandmaster Guide - Mauricio Flores Rios.pdf"
+    python split_chess_imbalances.py "book-sources/Mauricio Flores Rios/Chess Imbalances A Grandmaster Guide - Mauricio Flores Rios.pdf"
 """
 
 import json

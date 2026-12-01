@@ -11,7 +11,7 @@ import pypdfium2 as pdfium
 import book_board_parser as parser
 import parse_aagaard
 
-PDF = "book-sources/Grandmaster Preparation Attack and Defence - Jacob Aagaard.pdf"
+PDF = "book-sources/Grandmaster Preparation/Grandmaster Preparation Attack and Defence - Jacob Aagaard.pdf"
 ROOT = Path("tmp/attack-and-defence")
 OPENER = re.compile(r"^Chapter\s+(\d{1,2}|\?)$")
 END = "Name Index"

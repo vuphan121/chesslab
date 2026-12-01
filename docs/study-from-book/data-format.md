@@ -17,7 +17,7 @@ from completion: a student can explore freely without marking an item complete.
 ## Content and copyright
 
 - Purchased source PDFs are private. The master PDF used for local preparation
-  is `book-sources/Build Up Your Chess 1 The Fundamentals - Artur Yusupov.pdf`; it is gitignored and must never be committed.
+  is `book-sources/Yusupov series/Build Up Your Chess 1 The Fundamentals - Artur Yusupov.pdf`; it is gitignored and must never be committed.
 - The app stores only structured chess facts (FEN, side to move, chapter/item
   identifiers, and optional source-page numbers) plus app-authored labels.
 - Production book records live in Neon Postgres. Chapter PDFs live in the
@@ -178,7 +178,7 @@ repeatable without ever hand-editing the production JSON blob.
 
 ## Grandmaster Preparation: Positional Play
 
-`book-sources/Grandmaster Preparation Positional Play - Jacob Aagaard.pdf` (312 physical pages) is a scan with no text
+`book-sources/Grandmaster Preparation/Grandmaster Preparation Positional Play - Jacob Aagaard.pdf` (312 physical pages) is a scan with no text
 layer or bookmarks, so chapters were located by reading page headings with an
 OCR library; master PDF page = printed page + 1. Boards are found with OpenCV and
 read by ChessOCR through `tools/book-board-parser/parse_positional_play.py`
@@ -270,8 +270,8 @@ author lines). The merged `chapter-5.pdf` is in B2; the old `chapter-6.pdf` is u
 
 ## Grandmaster Preparation: Calculation and Thinking Inside the Box
 
-Sources: `book-sources/Grandmaster Preparation Calculation - Jacob Aagaard.pdf` and
-`book-sources/Grandmaster Preparation Thinking Inside the Box - Jacob Aagaard.pdf`.
+Sources: `book-sources/Grandmaster Preparation/Grandmaster Preparation Calculation - Jacob Aagaard.pdf` and
+`book-sources/Grandmaster Preparation/Grandmaster Preparation Thinking Inside the Box - Jacob Aagaard.pdf`.
 Book ids are `calculation` (10 chapters) and `thinking-inside-the-box` (14 chapters).
 Unnumbered front matter and appendices are left out. Master PDF page = printed
 page + 1. Chapter names and page ranges are in `BOOKS` in `parse_aagaard.py`.
@@ -336,7 +336,7 @@ Corrected squares, as chapter/diagram square (reapply these after a fresh parse)
 
 ## Grandmaster Preparation: Attack & Defence
 
-Source: `book-sources/Grandmaster Preparation Attack and Defence - Jacob Aagaard.pdf`, with a text layer.
+Source: `book-sources/Grandmaster Preparation/Grandmaster Preparation Attack and Defence - Jacob Aagaard.pdf`, with a text layer.
 Book id `attack-and-defence`, 13 chapters, 315 puzzles and 287 lessons. Master PDF page = printed page + 2.
 Run from the repo root:
 
@@ -375,7 +375,7 @@ exercise 22-11. Chapters 1 and 2 already ended with 12 puzzles each.
 
 ## 100 Endgames You Must Know Workbook
 
-Source: `book-sources/The 100 Endgames You Must Know Workbook - Jesus de la Villa.pdf`.
+Source: `book-sources/Endgames/The 100 Endgames You Must Know Workbook - Jesus de la Villa.pdf`.
 Book id `100-endgames-workbook`: 13 chapters, 300 exercises, all puzzles. Run from the repo root:
 
 1. `python tools/book-board-parser/parse_endgame_workbook.py <pdf>` finds the 300 exercise
@@ -411,7 +411,7 @@ Check each upload's exit code. Piping its output hides a failure.
 
 ## Chess Imbalances (Flores Rios)
 
-Source: `book-sources/Chess Imbalances A Grandmaster Guide - Mauricio Flores Rios.pdf`, a digital PDF
+Source: `book-sources/Mauricio Flores Rios/Chess Imbalances A Grandmaster Guide - Mauricio Flores Rios.pdf`, a digital PDF
 (881 pages): diagrams are embedded 360x360 images and moves are in the text layer. Book id
 `chess-imbalances`, 11 chapters, 86 lessons and 30 exercises. Run from the repo root:
 
@@ -451,6 +451,10 @@ if that repository can be read without signing in. A book is not finished if it 
 `BACKUP FAILED`. Run `python tools/book-board-parser/backup_book_sources.py` to back up every book in
 `book-sources/`.
 
+Source books are kept in `book-sources/<Category>/`, with folders named like the categories in the
+Book Study picker (`BookPicker.tsx`). The backup keeps the same layout and refuses a file that is not
+in a category folder.
+
 Run both again whenever a book's chapter PDFs change. A chapter with no positions is left out of the
 book and not uploaded, so its pages become a section.
 
@@ -466,7 +470,7 @@ the app loads, opens a PDF or shows the saved size. Settings shows the saved siz
 
 ## How to Study Chess on Your Own (Kuljasevic)
 
-Source: `book-sources/How To Study Chess On Your Own - Davorin Kuljasevic.pdf`, a digital PDF (542
+Source: `book-sources/How to Study Chess on Your Own/How To Study Chess On Your Own - Davorin Kuljasevic.pdf`, a digital PDF (542
 pages) with 360x360 diagram images and a text layer. Book id `study-chess-on-your-own`, chapters 1-8,
 81 lessons and 90 puzzles. Chapter 9 has no diagrams, so it is not a chapter in the app; View PDF
 serves it as a section. Run from the repo root:
@@ -498,7 +502,7 @@ questions longer than 220 characters say to read the question in the book page.
 
 ## How to Study Chess on Your Own: the three workbooks
 
-Sources: `book-sources/How To Study Chess On Your Own Workbook <1|2|3> - Davorin Kuljasevic.pdf`.
+Sources: `book-sources/How to Study Chess on Your Own/How To Study Chess On Your Own Workbook <1|2|3> - Davorin Kuljasevic.pdf`.
 Book ids `study-chess-workbook-<volume>`. The app titles give the rating range, not the volume
 number: Volume 1 is 1800-2100 Elo, Volume 2 is 1500-1800, Volume 3 is 2100-2400. Every item is a
 puzzle (exercise, then **View solution**).
@@ -536,7 +540,7 @@ Backblaze uploads failed several times with timeouts or dropped connections; eac
 
 ## Turbo-Charge Your Tactics 1 and 2 (puzzle books)
 
-Sources: `book-sources/Turbo-Charge Your Tactics <1|2> <subtitle> - Mykhaylo Oleksiyenko & Vladimir Grabinsky.pdf`,
+Sources: `book-sources/Puzzle books/Turbo-Charge Your Tactics <1|2> <subtitle> - Mykhaylo Oleksiyenko & Vladimir Grabinsky.pdf`,
 scans with an OCR text layer. Book ids `turbo-charge-tactics-1` (270 exercises, 8 chapters) and
 `turbo-charge-tactics-2` (197 exercises, 7 chapters). Every item is a puzzle. An app chapter is one
 exercise chapter plus its solutions chapter, as original pages. Run from the repo root, once per

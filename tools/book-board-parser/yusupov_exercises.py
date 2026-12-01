@@ -11,7 +11,7 @@ import numpy as np
 import pypdfium2 as pdfium
 from rapidocr_onnxruntime import RapidOCR
 
-PDF = "book-sources/Build Up Your Chess 1 The Fundamentals - Artur Yusupov.pdf"
+PDF = "book-sources/Yusupov series/Build Up Your Chess 1 The Fundamentals - Artur Yusupov.pdf"
 ROOT = Path("tools/book-board-parser/work/build-up-your-chess-1")
 OUTPUT = Path("tmp/yusupov")
 LABEL = r"E\s*[xz]\s*[.,]?\s*{chapter}\s*[-–—~]\s*(\d{{1,2}})(?!\d)"

@@ -63,7 +63,7 @@ parser.detect_turn = side_turn_marker
 
 BOOKS: dict[str, dict] = {
     "calculation": {
-        "pdf": "book-sources/Grandmaster Preparation Calculation - Jacob Aagaard.pdf",
+        "pdf": "book-sources/Grandmaster Preparation/Grandmaster Preparation Calculation - Jacob Aagaard.pdf",
         "chapters": {
             1: ("Candidate Moves", 16, 43),
             2: ("Combinational Vision", 44, 77),
@@ -78,7 +78,7 @@ BOOKS: dict[str, dict] = {
         },
     },
     "thinking-inside-the-box": {
-        "pdf": "book-sources/Grandmaster Preparation Thinking Inside the Box - Jacob Aagaard.pdf",
+        "pdf": "book-sources/Grandmaster Preparation/Grandmaster Preparation Thinking Inside the Box - Jacob Aagaard.pdf",
         "chapters": {
             1: ("Simple but Difficult", 28, 37),
             2: ("The Psychology of Chess Improvement", 38, 67),

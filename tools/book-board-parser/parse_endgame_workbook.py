@@ -7,7 +7,7 @@ filled = Black); lettered theory diagrams have none. Exercises are numbered row 
 (5.2 s apart, checkpointed, resumable). --recognize-solutions also reads the boards reprinted in the
 solutions chapter, as a second reading of each position. Nothing is written to Neon.
 
-    python parse_endgame_workbook.py "book-sources/The 100 Endgames You Must Know Workbook - Jesus de la Villa.pdf" [--detect-only]
+    python parse_endgame_workbook.py "book-sources/Endgames/The 100 Endgames You Must Know Workbook - Jesus de la Villa.pdf" [--detect-only]
 """
 
 from __future__ import annotations
