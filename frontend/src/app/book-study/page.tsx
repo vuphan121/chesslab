@@ -16,6 +16,7 @@ import { useBookDrill } from '@/hooks/useBookDrill'
 import { useBookStudySession } from '@/hooks/useBookStudySession'
 import { useViewportWidth, useViewportHeight, clamp } from '@/hooks/useViewportWidth'
 import { sourcePageForItem } from '@/lib/books/sourcePages'
+import { writeLastStudied } from '@/lib/books/lastStudied'
 
 const DESKTOP_SQUARE_SIZE = 72
 const SECTIONS_WIDTH = 190
@@ -42,6 +43,11 @@ export default function BookStudyPage() {
   const [sidebarsHidden, setSidebarsHidden] = useState(false)
   const [viewSolution, setViewSolution] = useState(false)
   const currentItemId = current?.item.id
+  const studiedBookId = phase === 'setup' ? undefined : book?.id
+  const studiedChapterId = current?.chapterId
+  useEffect(() => {
+    if (studiedBookId && studiedChapterId) writeLastStudied(studiedBookId, studiedChapterId)
+  }, [studiedBookId, studiedChapterId])
   useEffect(() => {
     setViewSolution(false)
   }, [currentItemId])
@@ -122,7 +128,12 @@ export default function BookStudyPage() {
 
   return (
     <main className="min-h-screen bg-[#e8e8e6] pb-6 sm:pb-10">
-      <TopBar right={<span style={{ fontSize: 12, fontWeight: 600, color: '#6a675f', background: '#f0efe9', padding: '6px 13px', borderRadius: 8 }}>{book.title}</span>} />
+      <TopBar right={(
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <button onClick={restart} title="Back to the book list" className="tap" style={backButton}>← Back</button>
+          <span style={{ fontSize: 12, fontWeight: 600, color: '#6a675f', background: '#f0efe9', padding: '6px 13px', borderRadius: 8 }}>{book.title}</span>
+        </span>
+      )} />
       <div style={{ ...topWrap, background: '#e8e8e6', marginTop: 24 }}>
         <div style={{ display: 'grid', gridTemplateColumns: isNarrow ? '1fr' : sidebarsHidden ? `${centerWidth}px` : `${SECTIONS_WIDTH}px ${centerWidth}px ${PDF_WIDTH}px`, gap: COLUMN_GAP, alignItems: 'stretch', paddingLeft: sidebarsHidden && !isNarrow ? sideExtras : 0 }}>
           {!(sidebarsHidden && !isNarrow) && <aside style={{ height: isNarrow ? 260 : frameHeight, minHeight: 0, order: isNarrow ? 1 : undefined, display: 'flex', flexDirection: 'column' }}>
@@ -238,6 +249,7 @@ function navBtn(enabled: boolean): React.CSSProperties {
 }
 
 const primaryButton: React.CSSProperties = { fontSize: 13, fontWeight: 600, padding: '9px 20px', borderRadius: 8, border: 'none', background: '#4a90d9', color: '#fff', cursor: 'pointer' }
+const backButton: React.CSSProperties = { flexShrink: 0, height: 30, border: '1px solid #eae8e2', borderRadius: 8, background: '#fff', color: '#6a675f', padding: '0 11px', cursor: 'pointer', fontSize: 12, fontWeight: 600 }
 const flipButton: React.CSSProperties = { width: 30, height: 30, border: '1px solid #eae8e2', background: '#fff', borderRadius: 6, color: '#77746c', cursor: 'pointer', fontSize: 16, lineHeight: 1 }
 const analysisButton: React.CSSProperties = { height: 30, border: '1px solid #dbe8f4', borderRadius: 6, padding: '0 9px', cursor: 'pointer', fontSize: 11, fontWeight: 700 }
 const completeButton: React.CSSProperties = { height: 30, border: '1px solid', borderRadius: 6, padding: '0 9px', cursor: 'pointer', fontSize: 11, fontWeight: 700 }

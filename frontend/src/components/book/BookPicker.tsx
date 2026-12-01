@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { getBook, getBookProgress, getWoodpeckerState, listBooks } from '@/lib/api/client'
 import type { BookSummary } from '@/lib/books/types'
 import { runProgress } from '@/components/woodpecker/format'
+import { readLastStudied, writeLastStudied } from '@/lib/books/lastStudied'
 
 const WOODPECKER_ID = 'woodpecker'
 const OPEN_CATEGORIES_KEY = 'book-picker-open-categories'
@@ -89,13 +90,22 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
     listBooks()
       .then((list) => {
         setBooks(list)
-        const firstGroup = groupBooks(list)[0]
-        const first = list.find((book) => book.id === firstGroup?.books[0]?.id)
-        if (first) {
-          setSelectedId(first.id)
-          setSelectedChapterId(first.chapters[0]?.id ?? null)
+        const groups = groupBooks(list)
+        const firstGroup = groups[0]
+        const last = readLastStudied()
+        const lastGroup = last ? groups.find((group) => group.books.some((entry) => entry.id === last.bookId)) : undefined
+        const initialId = last && lastGroup ? last.bookId : firstGroup?.books[0]?.id
+        const initial = list.find((book) => book.id === initialId)
+        if (initialId === WOODPECKER_ID) {
+          setSelectedId(WOODPECKER_ID)
+        } else if (initial) {
+          setSelectedId(initial.id)
+          const lastChapter = initial.chapters.find((chapter) => chapter.id === last?.chapterId)
+          setSelectedChapterId((lastChapter ?? initial.chapters[0])?.id ?? null)
         }
-        setOpenCategories(new Set(readOpenCategories() ?? (firstGroup ? [firstGroup.name] : [])))
+        const open = new Set(readOpenCategories() ?? (firstGroup ? [firstGroup.name] : []))
+        if (lastGroup) open.add(lastGroup.name)
+        setOpenCategories(open)
       })
       .catch((err) => setListError(err instanceof Error ? err.message : 'Failed to reach the backend.'))
   }, [])
@@ -216,7 +226,10 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
       )}
       <button
         onClick={() => {
-          if (selectedId === WOODPECKER_ID) router.push('/book-study/woodpecker')
+          if (selectedId === WOODPECKER_ID) {
+            writeLastStudied(WOODPECKER_ID, null)
+            router.push('/book-study/woodpecker')
+          }
           else if (selectedId && selectedChapterId) onStart(selectedId, selectedChapterId)
         }}
         disabled={startDisabled}
