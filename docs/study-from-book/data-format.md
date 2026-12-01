@@ -376,6 +376,25 @@ Checks on 2026-12-01: all 898 boards were read and every stored position is lega
 six (1.7, 1.15, 2.6, 3.14, 3.15, 5.15) are not confirmed by that check. These checks do not prove every square.
 763 diagrams have no turn marker and default to White. No board was edited.
 
+## Grandmaster Preparation: Endgame Play
+
+Source: `book-sources/Grandmaster Preparation/Grandmaster Preparation Endgame Play - Jacob Aagaard.pdf` (380 pages),
+with a text layer. Book id `endgame-play`, 12 chapters, 703 diagrams: 430 puzzles and 273 lessons, 250 puzzles with
+an author line. Master PDF page = printed page + 2. Same tools as Strategic Play:
+`parse_endgame_play.py`, `build_endgame_play.py`, `split_endgame_play.py`, `importaagaard -book endgame-play`,
+`book_sections.py` (`--numbers 1-12`).
+
+Fixed values in `build_endgame_play.py`:
+
+- `LESSON_PAGES`: pages 26, 42 and 84 have two turn-marked boards in a chapter introduction; they are lessons.
+- `TITLE_HEADING`: besides "White - Black" headings, solutions are headed by one name and a year
+  ("4. Aagaard, 2007") or by the bare number ("54.", a follow-up question on the same game).
+- `SOLUTION_MASTER_PAGES`: exercise 5.46 is on page 147 (`build-report.txt` still lists it as missing).
+
+Checks on 2026-12-01: all 703 boards were read (four after a retry) and every position is legal in python-chess.
+On 429 of the 430 exercise boards a numbered move in the solution text lands on a square the stored side can move
+to; 11.7 is not confirmed. 212 diagrams have no turn marker and default to White. No board was edited.
+
 ## Build Up Your Chess 1: exercises in chapters 3-24
 
 `importparsedboards` imports every diagram of chapters 3-24 as a lesson. Each of

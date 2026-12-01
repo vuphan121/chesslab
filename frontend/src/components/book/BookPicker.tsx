@@ -17,7 +17,7 @@ const UNCATEGORIZED = 'Uncategorized'
 const CATEGORIES: { name: string; matches: (book: BookSummary) => boolean }[] = [
   { name: 'Yusupov series', matches: (book) => book.author.includes('Yusupov') },
   { name: 'How to Study Chess on Your Own', matches: (book) => /how to study chess on your own/i.test(book.title) },
-  { name: 'Endgames', matches: (book) => /endgame/i.test(book.title) },
+  { name: 'Endgames', matches: (book) => /endgame/i.test(book.title) && !book.title.startsWith(GM_PREFIX) },
   { name: 'Grandmaster Preparation', matches: (book) => book.title.startsWith('Grandmaster Preparation') },
   { name: 'Mauricio Flores Rios', matches: (book) => book.author.includes('Flores Rios') },
 ]
