@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import PdfViewer from './PdfReader'
+import PdfSideBoard from './PdfSideBoard'
 import { getBookChapterPDF, getBookSectionPDF, getBookSections, listBooks } from '@/lib/api/client'
 import { getLastPdfChapter, getLastPdfPage, getSavedPdfContents, savePdfContents, saveLastPdfChapter, saveLastPdfPage } from '@/lib/books/pdfPosition'
 import { useViewportWidth } from '@/hooks/useViewportWidth'
@@ -13,6 +14,7 @@ export default function ChapterPdfReader({ bookId }: { bookId: string }) {
   const [contents, setContents] = useState<PdfContents | null>(null)
   const [entryId, setEntryId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [boardOpen, setBoardOpen] = useState(false)
   const viewportWidth = useViewportWidth()
 
   useEffect(() => {
@@ -55,6 +57,12 @@ export default function ChapterPdfReader({ bookId }: { bookId: string }) {
   }
 
   const sidebar = viewportWidth >= SIDEBAR_MIN_WIDTH
+  const boardSquare = sidebar ? 44 : Math.max(30, Math.min(44, Math.floor((viewportWidth - 60) / 8)))
+  const boardToggle = (
+    <button type="button" onClick={() => setBoardOpen(true)} title="Open a chessboard next to the PDF" style={boardToggleStyle(sidebar)}>
+      ♞ Chessboard
+    </button>
+  )
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: sidebar ? 'row' : 'column' }}>
@@ -86,6 +94,11 @@ export default function ChapterPdfReader({ bookId }: { bookId: string }) {
       <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <EntryDocument key={entry.id} bookId={bookId} entry={entry} title={sidebar ? entry.label : contents.title} />
       </div>
+      {boardOpen ? (
+        <aside aria-label="Chessboard" style={{ flexShrink: 0, overflowY: 'auto', background: '#fff', ...(sidebar ? { width: boardSquare * 8 + 20 + 8 + 24, borderLeft: '1px solid #efeee9' } : { borderTop: '1px solid #efeee9', maxHeight: '60%' }) }}>
+          <PdfSideBoard squareSize={boardSquare} onClose={() => setBoardOpen(false)} />
+        </aside>
+      ) : boardToggle}
     </div>
   )
 }
@@ -152,3 +165,17 @@ const selectStyle: React.CSSProperties = {
   fontSize: 13,
   color: '#37352f',
 }
+
+const boardToggleStyle = (sidebar: boolean): React.CSSProperties => ({
+  flexShrink: 0,
+  border: 'none',
+  background: '#fff',
+  color: '#2f6db0',
+  cursor: 'pointer',
+  font: 'inherit',
+  fontSize: 12.5,
+  fontWeight: 600,
+  ...(sidebar
+    ? { writingMode: 'vertical-rl', padding: '14px 8px', borderLeft: '1px solid #efeee9' }
+    : { padding: '9px 14px', borderTop: '1px solid #efeee9' }),
+})
