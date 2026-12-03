@@ -12,7 +12,7 @@ const WOODPECKER_ID = 'woodpecker'
 const OPEN_CATEGORIES_KEY = 'book-picker-open-categories'
 const GM_PREFIX = 'Grandmaster Preparation: '
 const PUZZLE_BOOKS = 'Puzzle books'
-const UNCATEGORIZED = 'Uncategorized'
+const UNCATEGORIZED = 'Others'
 
 const CATEGORIES: { name: string; matches: (book: BookSummary) => boolean }[] = [
   { name: 'Yusupov series', matches: (book) => book.author.includes('Yusupov') },

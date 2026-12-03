@@ -51,15 +51,7 @@ export default function BookStudyPage() {
   useEffect(() => {
     setViewSolution(false)
   }, [currentItemId])
-  useEffect(() => {
-    setSidebarsHidden(window.localStorage.getItem('book-study-sidebars-hidden') === '1')
-  }, [])
-  const toggleSidebars = () => {
-    setSidebarsHidden((value) => {
-      window.localStorage.setItem('book-study-sidebars-hidden', value ? '0' : '1')
-      return !value
-    })
-  }
+  const toggleSidebars = () => setSidebarsHidden((value) => !value)
   const isNarrow = viewportWidth != null && viewportWidth < NARROW_BREAKPOINT
   const wideBoard = !isNarrow && sidebarsHidden
   const sideReserve = OUTER_PADDING * 2 + MATERIAL_GAP + MATERIAL_CORNERS_WIDTH + EVAL_SLOT_WIDTH + 24
@@ -148,11 +140,12 @@ export default function BookStudyPage() {
                 </button>
                 {completionError && <span title={completionError} style={{ color: '#b1453b', fontSize: 11 }}>Not saved</span>}
                 {moveError && <span role="alert" title={moveError} style={{ color: '#b1453b', fontSize: 11 }}>Move failed — try again</span>}
-                {current.item.solutionPage && (!sidebarsHidden || isNarrow || current.item.line) && (
+                {current.item.solutionPage && (
                   <button
                     onClick={() => {
                       if (viewSolution) { setViewSolution(false); return }
                       setViewSolution(true)
+                      if (sidebarsHidden && !isNarrow && !current.item.line) setSidebarsHidden(false)
                       if (current.item.type === 'puzzle' && current.item.line && !solutionShown) revealSolution()
                     }}
                     title={viewSolution ? 'Back to the exercise page' : "Open the author's solution page"}
