@@ -25,10 +25,10 @@ def column_major_boards(image, minimum_edge):
 parser.detect_boards = column_major_boards
 
 CHAPTERS: dict[int, tuple[str, int, int]] = {
-    0: ("Introduction", 12, 23),
-    1: ("Weaknesses", 24, 71),
-    2: ("Pieces", 72, 119),
-    3: ("Prophylaxis", 120, 151),
+    0: ("Introduction", 12, 21),
+    1: ("Weaknesses", 22, 69),
+    2: ("Pieces", 70, 117),
+    3: ("Prophylaxis", 118, 151),
     4: ("Exercises", 152, 177),
     5: ("Solutions", 178, 309),
 }
