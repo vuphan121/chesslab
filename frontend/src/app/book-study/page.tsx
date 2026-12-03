@@ -51,6 +51,9 @@ export default function BookStudyPage() {
   useEffect(() => {
     setViewSolution(false)
   }, [currentItemId])
+  useEffect(() => {
+    window.localStorage.removeItem('book-study-sidebars-hidden')
+  }, [])
   const toggleSidebars = () => setSidebarsHidden((value) => !value)
   const isNarrow = viewportWidth != null && viewportWidth < NARROW_BREAKPOINT
   const wideBoard = !isNarrow && sidebarsHidden
