@@ -106,14 +106,14 @@ export default function BookMoveHistoryFlat({
         </div>
       </div>
 
-      <div style={{ maxHeight: 280, overflow: 'auto', padding: hasMoves ? 6 : '10px 12px' }}>
+      <div style={{ maxHeight: 'min(65vh, 560px)', overflow: 'auto', padding: hasMoves ? 6 : '10px 12px' }}>
         {hasMoves ? rows : <span style={{ color: '#a3a099', fontSize: 12 }}>No moves yet</span>}
       </div>
 
       {menu && (
         <div
           style={{
-            position: 'fixed', left: Math.min(menu.x, window.innerWidth - 190), top: menu.y,
+            position: 'fixed', left: Math.min(menu.x, window.innerWidth - 190), top: Math.max(8, Math.min(menu.y, window.innerHeight - 60)),
             background: '#fff', border: '1px solid #e6e4dd', borderRadius: 8,
             boxShadow: '0 6px 20px rgba(0,0,0,.14)', padding: 4, zIndex: 1000, minWidth: 176,
           }}
