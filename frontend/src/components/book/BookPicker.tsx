@@ -87,6 +87,8 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
   const [chapterProgress, setChapterProgress] = useState<Record<string, { done: number; total: number }>>({})
   const [percents, setPercents] = useState<Record<string, string>>({})
   const [openCategories, setOpenCategories] = useState<Set<string>>(() => new Set())
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState('')
 
   useEffect(() => {
     listBooks()
@@ -167,6 +169,14 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
     } catch {}
   }
 
+  function pickSearchResult(bookId: string, chapterId: string | null, category: string) {
+    selectBook(bookId)
+    if (chapterId) setSelectedChapterId(chapterId)
+    setOpenCategories((current) => new Set(current).add(category))
+    setSearchOpen(false)
+    setQuery('')
+  }
+
   const panelStyle: React.CSSProperties = {
     width: 'min(720px, calc(100vw - 32px))',
     margin: '24px auto',
@@ -208,6 +218,23 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
   }
 
   const groups = groupBooks(books)
+  const needle = query.trim().toLowerCase()
+  const searchResults: { key: string; bookId: string; chapterId: string | null; category: string; title: string; detail: string }[] = []
+  if (needle) {
+    for (const group of groups) {
+      for (const entry of group.books) {
+        const book = books.find((b) => b.id === entry.id)
+        if (entry.title.toLowerCase().includes(needle) || entry.author.toLowerCase().includes(needle)) {
+          searchResults.push({ key: entry.id, bookId: entry.id, chapterId: null, category: group.name, title: entry.title, detail: entry.author })
+        }
+        for (const chapter of book?.chapters ?? []) {
+          if (chapter.name.toLowerCase().includes(needle)) {
+            searchResults.push({ key: `${entry.id}/${chapter.id}`, bookId: entry.id, chapterId: chapter.id, category: group.name, title: `${chapter.number}. ${chapter.name}`, detail: entry.title })
+          }
+        }
+      }
+    }
+  }
   const startDisabled = starting || !selectedId || (selectedId !== WOODPECKER_ID && !selectedChapterId)
 
   const startControls = (
@@ -250,9 +277,51 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
 
   return (
     <div style={{ width: panelStyle.width, margin: '24px auto' }}>
-      <h1 className="serif" style={{ fontSize: 'clamp(24px, 7vw, 32px)', fontWeight: 500, marginBottom: 18 }}>
-        Book Study
-      </h1>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 18 }}>
+        <h1 className="serif" style={{ fontSize: 'clamp(24px, 7vw, 32px)', fontWeight: 500 }}>
+          Book Study
+        </h1>
+        <button
+          onClick={() => { setSearchOpen((open) => !open); setQuery('') }}
+          aria-label="Search books"
+          aria-expanded={searchOpen}
+          style={{ width: 38, height: 38, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10, border: '1px solid #e5e3dc', background: searchOpen ? '#dfeaf7' : '#fff', color: '#37352f', cursor: 'pointer' }}
+        >
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none">
+            <circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" strokeWidth="1.8" />
+            <path d="M13 13L17.5 17.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+      {searchOpen && (
+        <div style={{ ...cardStyle, marginBottom: 14, padding: 10 }}>
+          <input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') { setSearchOpen(false); setQuery('') } }}
+            placeholder="Search book title, chapter or author"
+            aria-label="Search books"
+            style={{ width: '100%', height: 40, padding: '0 12px', fontSize: 14, border: '1px solid #e5e3dc', borderRadius: 8, background: '#fff', outline: 'none' }}
+          />
+          {needle && (
+            <div style={{ marginTop: 8, maxHeight: 320, overflowY: 'auto' }}>
+              {searchResults.length === 0 && <p style={{ fontSize: 13, color: '#8a877e', padding: '6px 4px' }}>No matches.</p>}
+              {searchResults.slice(0, 60).map((result) => (
+                <button
+                  key={result.key}
+                  onClick={() => pickSearchResult(result.bookId, result.chapterId, result.category)}
+                  style={{ width: '100%', display: 'block', textAlign: 'left', padding: '8px 6px', background: 'none', border: 'none', borderTop: '0.5px solid #eeece6', cursor: 'pointer', font: 'inherit' }}
+                >
+                  <span style={{ display: 'block', fontSize: 13.5, color: '#1c1b18' }}>{result.title}</span>
+                  <span style={{ display: 'block', fontSize: 11.5, color: '#8a877e', marginTop: 1 }}>{result.detail}</span>
+                </button>
+              ))}
+              {searchResults.length > 60 && <p style={{ fontSize: 12, color: '#a3a099', padding: '6px 4px' }}>Showing the first 60 of {searchResults.length}. Type more to narrow.</p>}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="lbl" style={{ color: '#8a877e', marginBottom: 8 }}>
         Book
