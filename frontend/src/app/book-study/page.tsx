@@ -122,7 +122,7 @@ export default function BookStudyPage() {
   if (!boardState || !book || !current) return <main className="min-h-screen bg-[#e8e8e6] pb-6 sm:pb-10"><TopBar right={<span />} /></main>
 
   return (
-    <main className="min-h-screen bg-[#e8e8e6] pb-6 sm:pb-10">
+    <main className="min-h-screen bg-[#e8e8e6] pb-6 sm:pb-10" style={{ paddingBottom: 320 }}>
       <TopBar right={<span style={{ fontSize: 12, fontWeight: 600, color: '#6a675f', background: '#f0efe9', padding: '6px 13px', borderRadius: 8 }}>{book.title}</span>} />
       <div style={{ display: 'flex', padding: '4px 6px 0' }}>
         <button onClick={restart} title="Back to the book list" className="tap" style={backButton}>← Back</button>
