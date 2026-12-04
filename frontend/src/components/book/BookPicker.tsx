@@ -21,6 +21,7 @@ const CATEGORIES: { name: string; matches: (book: BookSummary) => boolean }[] = 
   { name: 'Grandmaster Preparation', matches: (book) => book.title.startsWith('Grandmaster Preparation') },
   { name: 'Mauricio Flores Rios', matches: (book) => book.author.includes('Flores Rios') },
   { name: 'Naroditsky', matches: (book) => book.author.includes('Naroditsky') },
+  { name: 'Lessons with a Grandmaster', matches: (book) => book.title.startsWith('Lessons with a Grandmaster') },
 ]
 
 const isPuzzleBook = (book: BookSummary) => /turbo-charge your tactics/i.test(book.title)
