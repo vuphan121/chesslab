@@ -222,7 +222,8 @@ function AdjustDialog({
   onChanged: () => void
   onGoto: (n: number) => void
 }) {
-  const [gotoN, setGotoN] = useState(String(state.next))
+  const [gotoDraft, setGotoDraft] = useState<string | null>(null)
+  const gotoN = gotoDraft ?? String(state.next)
   const [unsolveN, setUnsolveN] = useState('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
@@ -240,6 +241,7 @@ function AdjustDialog({
     setMessage(null)
     try {
       await action()
+      setGotoDraft(null)
       setMessage(done)
       onChanged()
     } catch (err) {
@@ -270,7 +272,7 @@ function AdjustDialog({
     <Overlay title="Adjust run" onClose={onClose}>
       <div style={{ ...rowStyle, borderTop: 'none' }}>
         <span style={{ flex: 1, fontSize: 13 }}>Go to puzzle</span>
-        {numberInput(gotoN, setGotoN, '#')}
+        {numberInput(gotoN, setGotoDraft, '#')}
         <button
           className="tap"
           style={buttonStyle}

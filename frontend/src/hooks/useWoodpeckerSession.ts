@@ -235,18 +235,16 @@ export function useWoodpeckerSession() {
     try {
       const state = await getWoodpeckerState()
       let target = state.next
-      if (typeof window !== 'undefined') {
-        const params = new URLSearchParams(window.location.search)
-        const requested = Number(params.get('puzzle'))
-        if (requested >= 1 && requested <= state.total) target = requested
-        if (params.has('puzzle')) {
-          params.delete('puzzle')
-          const query = params.toString()
-          window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
-        }
-      }
+      const requested = Number(new URLSearchParams(window.location.search).get('puzzle'))
+      if (requested >= 1 && requested <= state.total) target = requested
       const p = await getWoodpeckerPuzzle(target)
       if (generation !== generationRef.current) return
+      const params = new URLSearchParams(window.location.search)
+      if (params.has('puzzle')) {
+        params.delete('puzzle')
+        const query = params.toString()
+        window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
+      }
       cycleRef.current = state.cycle
       setProgress(state)
       startPuzzle(p, true)
