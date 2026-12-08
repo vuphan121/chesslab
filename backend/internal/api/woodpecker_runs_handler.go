@@ -27,6 +27,7 @@ type woodpeckerRunResponse struct {
 	Total     int        `json:"total"`
 	Start     int        `json:"start"`
 	Covered   int        `json:"covered"`
+	Days      int        `json:"days"`
 }
 
 type woodpeckerRunAttemptResponse struct {
@@ -41,7 +42,7 @@ func (h *Handler) ListWoodpeckerRuns(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	runs, err := h.db.WoodpeckerRuns(r.Context(), username)
+	runs, err := h.db.WoodpeckerRuns(r.Context(), username, currentRequestClock(r).timeZone)
 	if err != nil {
 		http.Error(w, "failed to load runs: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -51,7 +52,7 @@ func (h *Handler) ListWoodpeckerRuns(w http.ResponseWriter, r *http.Request) {
 		resp := woodpeckerRunResponse{
 			Cycle: run.Cycle, Name: run.Name, StartedAt: run.StartedAt, LastAt: run.LastAt,
 			Done: run.Done, Solved: run.Solved, Half: run.Half, GaveUp: run.GaveUp, Skipped: run.Skipped,
-			TotalMs: run.TotalMs, Total: woodpecker.Total(), Start: run.Start, Covered: run.Covered,
+			TotalMs: run.TotalMs, Total: woodpecker.Total(), Start: run.Start, Covered: run.Covered, Days: run.Days,
 		}
 		if run.Timed > 0 {
 			resp.AvgMs = run.TotalMs / int64(run.Timed)

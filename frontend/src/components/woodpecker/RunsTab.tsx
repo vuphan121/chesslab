@@ -70,6 +70,7 @@ export default function RunsTab({ onTrain }: { onTrain: (puzzle?: number) => voi
           <Metric label="Solved" value={current ? `${solveRate(current)}%` : '–'} />
           <Metric label="Avg time" value={current && current.avgMs ? formatDuration(current.avgMs) : '–'} />
           <Metric label="Total time" value={current ? formatDuration(current.totalMs) : '–'} />
+          <Metric label="Days" value={current?.days != null ? String(current.days) : '–'} />
         </div>
         <div style={{ height: 8, borderRadius: 4, background: '#f0efe9', marginTop: 12, overflow: 'hidden' }}>
           <div style={{ height: '100%', width: `${progress?.size ? (progress.done / progress.size) * 100 : 0}%`, background: '#4a90d9' }} />
@@ -102,8 +103,8 @@ export default function RunsTab({ onTrain }: { onTrain: (puzzle?: number) => voi
               >
                 {active ? 'Active' : mine.finished ? 'Done' : 'Stopped'}
               </span>
-              <span style={{ flex: 1, color: '#6a675f', minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {mine.done}/{mine.size}{mine.start > 1 ? ` from #${mine.start}` : ''} · {formatDuration(run.totalMs)}
+              <span style={{ flex: 1, color: '#6a675f', minWidth: 0 }}>
+                {mine.done}/{mine.size}{mine.start > 1 ? ` from #${mine.start}` : ''} · {formatDuration(run.totalMs)}{run.days != null ? ` · ${run.days} ${run.days === 1 ? 'day' : 'days'}` : ''}
               </span>
               <span style={{ fontWeight: 600 }}>{solveRate(run)}%</span>
             </div>

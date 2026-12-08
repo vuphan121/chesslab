@@ -815,6 +815,7 @@ export interface WoodpeckerRun {
   total: number
   start?: number
   covered?: number
+  days?: number
 }
 
 export interface WoodpeckerRunAttempt {

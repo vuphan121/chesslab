@@ -20,6 +20,7 @@ type WoodpeckerRun struct {
 	TotalMs   int64
 	Start     int
 	Covered   int
+	Days      int
 }
 
 type WoodpeckerRunAttempt struct {
@@ -29,7 +30,7 @@ type WoodpeckerRunAttempt struct {
 	DurationMs int
 }
 
-func (s *Store) WoodpeckerRuns(ctx context.Context, username string) ([]WoodpeckerRun, error) {
+func (s *Store) WoodpeckerRuns(ctx context.Context, username, timeZone string) ([]WoodpeckerRun, error) {
 	rows, err := s.pool.Query(ctx, `
 		WITH cycles AS (
 			SELECT cycle FROM woodpecker_attempts WHERE username = $1
@@ -50,13 +51,14 @@ func (s *Store) WoodpeckerRuns(ctx context.Context, username string) ([]Woodpeck
 			COUNT(DISTINCT a.puzzle_number) FILTER (WHERE a.outcome <> 'skipped'),
 			COALESCE(SUM(a.duration_ms) FILTER (WHERE a.outcome <> 'skipped'), 0),
 			COALESCE(r.start_puzzle, 1),
-			COUNT(DISTINCT a.puzzle_number) FILTER (WHERE a.puzzle_number >= COALESCE(r.start_puzzle, 1))
+			COUNT(DISTINCT a.puzzle_number) FILTER (WHERE a.puzzle_number >= COALESCE(r.start_puzzle, 1)),
+			COUNT(DISTINCT (a.played_at AT TIME ZONE $2)::date) FILTER (WHERE a.outcome <> 'skipped')
 		FROM cycles c
 		LEFT JOIN woodpecker_runs r ON r.username = $1 AND r.cycle = c.cycle
 		LEFT JOIN results res ON res.cycle = c.cycle
 		LEFT JOIN woodpecker_attempts a ON a.username = $1 AND a.cycle = c.cycle
 		GROUP BY c.cycle, r.name, r.created_at, r.start_puzzle, res.solved, res.half
-		ORDER BY c.cycle DESC`, username)
+		ORDER BY c.cycle DESC`, username, timeZone)
 	if err != nil {
 		return nil, fmt.Errorf("woodpecker runs: %w", err)
 	}
@@ -64,7 +66,7 @@ func (s *Store) WoodpeckerRuns(ctx context.Context, username string) ([]Woodpeck
 	var out []WoodpeckerRun
 	for rows.Next() {
 		var r WoodpeckerRun
-		if err := rows.Scan(&r.Cycle, &r.Name, &r.StartedAt, &r.LastAt, &r.Done, &r.Solved, &r.Half, &r.GaveUp, &r.Skipped, &r.Timed, &r.TotalMs, &r.Start, &r.Covered); err != nil {
+		if err := rows.Scan(&r.Cycle, &r.Name, &r.StartedAt, &r.LastAt, &r.Done, &r.Solved, &r.Half, &r.GaveUp, &r.Skipped, &r.Timed, &r.TotalMs, &r.Start, &r.Covered, &r.Days); err != nil {
 			return nil, fmt.Errorf("woodpecker runs scan: %w", err)
 		}
 		out = append(out, r)
