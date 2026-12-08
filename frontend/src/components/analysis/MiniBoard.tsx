@@ -28,11 +28,14 @@ interface Props {
   fen: string
   squareSize?: number
   lastMove?: { from: string; to: string } | null
+  flipped?: boolean
 }
 
-export default function MiniBoard({ fen, squareSize = 44, lastMove }: Props) {
+export default function MiniBoard({ fen, squareSize = 44, lastMove, flipped = false }: Props) {
   const pieces = parseFen(fen)
   const textureSize = squareSize * 8
+  const files = flipped ? [...FILES].reverse() : FILES
+  const ranks = flipped ? [...RANKS].reverse() : RANKS
 
   return (
     <div
@@ -46,13 +49,13 @@ export default function MiniBoard({ fen, squareSize = 44, lastMove }: Props) {
           '0 8px 32px rgba(0,0,0,0.22), 0 2px 8px rgba(0,0,0,0.14), inset 0 0 0 1px rgba(0,0,0,0.1)',
       }}
     >
-      {RANKS.map((rank) => (
+      {ranks.map((rank) => (
         <div key={rank} style={{ display: 'flex' }}>
-          {FILES.map((file) => {
+          {files.map((file) => {
             const square = `${file}${rank}`
             const piece = pieces[square]
-            const spriteCol = FILES.indexOf(file)
-            const spriteRow = RANKS.indexOf(rank)
+            const spriteCol = files.indexOf(file)
+            const spriteRow = ranks.indexOf(rank)
             const isLastMove = lastMove?.from === square || lastMove?.to === square
 
             return (

@@ -94,6 +94,22 @@ DROP INDEX IF EXISTS book_saved_lines_user_item_idx;
 CREATE UNIQUE INDEX IF NOT EXISTS book_saved_lines_uniq
     ON book_saved_lines (username, book_id, item_id);
 
+CREATE TABLE IF NOT EXISTS saved_positions (
+    id BIGSERIAL PRIMARY KEY,
+    username TEXT NOT NULL CONSTRAINT saved_positions_user_fk
+        REFERENCES users (username) ON DELETE CASCADE,
+    fen TEXT NOT NULL,
+    tags JSONB NOT NULL DEFAULT '[]',
+    note TEXT NOT NULL DEFAULT '',
+    moves JSONB NOT NULL DEFAULT '[]',
+    flipped BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS saved_positions_user_created_idx
+    ON saved_positions (username, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS books (
     id TEXT PRIMARY KEY,
     data JSONB NOT NULL,

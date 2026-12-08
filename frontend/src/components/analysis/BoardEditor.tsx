@@ -23,6 +23,7 @@ interface Props {
   error: string | null
   onApply: (fen: string) => void
   onCancel: () => void
+  applyLabel?: string
 }
 
 type Tool = { kind: 'move' } | { kind: 'erase' } | { kind: 'piece'; color: Color; type: PieceType }
@@ -30,7 +31,7 @@ type Tool = { kind: 'move' } | { kind: 'erase' } | { kind: 'piece'; color: Color
 const PIECE_ORDER: PieceType[] = ['k', 'q', 'r', 'b', 'n', 'p']
 const CASTLING_LABELS: [string, string][] = [['K', 'White O-O'], ['Q', 'White O-O-O'], ['k', 'Black O-O'], ['q', 'Black O-O-O']]
 
-export default function BoardEditor({ initialFen, error, onApply, onCancel }: Props) {
+export default function BoardEditor({ initialFen, error, onApply, onCancel, applyLabel = 'Analyze this position' }: Props) {
   const viewportWidth = useViewportWidth() ?? 375
   const squareSize = clamp(Math.floor(Math.min(viewportWidth - 32, 560) / 8), 34, 70)
   const start = useMemo(() => fenToSetup(initialFen) ?? { pieces: placementToPieces(START_PLACEMENT), turn: 'w' as Color, castling: 'KQkq' }, [initialFen])
@@ -327,7 +328,7 @@ export default function BoardEditor({ initialFen, error, onApply, onCancel }: Pr
           )}
 
           <div style={{ display: 'flex', gap: 8 }}>
-            <button disabled={blocked} onClick={() => onApply(fen)} style={{ ...primaryButton, opacity: blocked ? 0.5 : 1, cursor: blocked ? 'default' : 'pointer' }}>Analyze this position</button>
+            <button disabled={blocked} onClick={() => onApply(fen)} style={{ ...primaryButton, opacity: blocked ? 0.5 : 1, cursor: blocked ? 'default' : 'pointer' }}>{applyLabel}</button>
             <button onClick={onCancel} style={smallButton}>Cancel</button>
           </div>
         </div>

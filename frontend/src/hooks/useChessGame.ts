@@ -8,7 +8,7 @@ import { flatten, mainlineEnd, childrenOf } from '@/lib/chess/moveTree'
 import { LocalGame } from '@/lib/chess/localGame'
 import { cachedExplorer, fetchExplorer } from '@/lib/lichess/explorer'
 
-function toBoardState(gs: GameState, selectedSquare: Square | null): BoardState {
+export function toBoardState(gs: GameState, selectedSquare: Square | null): BoardState {
   const pieces: BoardState['pieces'] = {}
   for (const [sq, p] of Object.entries(gs.pieces)) {
     pieces[sq] = { type: p.type, color: p.color }

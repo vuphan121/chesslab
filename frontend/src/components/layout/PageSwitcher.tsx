@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useSavedStudyAccess } from '@/lib/savedStudy/access'
 
 const ICONS: Record<string, ReactNode> = {
   settings: (
@@ -36,6 +37,7 @@ const ICONS: Record<string, ReactNode> = {
   puzzle: (
     <path d="M4 7h3a1 1 0 0 0 1-1v-1a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4h-1a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1" />
   ),
+  saved: <path d="M6 3h12v18l-6-4-6 4z" />,
   endgames: (
     <>
       <path d="M12 3v4M10 5h4" />
@@ -52,6 +54,7 @@ const PAGES = [
   { href: '/puzzles', label: 'Puzzles', icon: 'puzzle' },
   { href: '/endgames', label: 'Endgames', icon: 'endgames' },
 ]
+const SAVED_STUDY_PAGE = { href: '/saved-study', label: 'Saved Study', icon: 'saved' }
 
 const SETTINGS_PATHS = ['/settings', '/statistics']
 const SETTINGS_PAGE = { href: '/settings', label: 'Settings', icon: 'settings' }
@@ -79,9 +82,11 @@ export default function PageSwitcher() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const savedStudy = useSavedStudyAccess()
+  const pages = savedStudy ? [...PAGES, SAVED_STUDY_PAGE] : PAGES
   const current = SETTINGS_PATHS.includes(pathname)
     ? SETTINGS_PAGE
-    : (PAGES.find((p) => p.href === pathname) ?? PAGES.find((p) => p.href !== '/' && pathname.startsWith(p.href + '/')) ?? PAGES[0])
+    : (pages.find((p) => p.href === pathname) ?? pages.find((p) => p.href !== '/' && pathname.startsWith(p.href + '/')) ?? pages[0])
 
   useEffect(() => {
     if (!open) return
@@ -139,7 +144,7 @@ export default function PageSwitcher() {
             zIndex: 50,
           }}
         >
-          {PAGES.map((p) => {
+          {pages.map((p) => {
             const isCurrent = p.href === pathname
             const restBackground = isCurrent ? '#f2f8fd' : 'transparent'
             return (

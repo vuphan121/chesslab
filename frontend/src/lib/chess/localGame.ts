@@ -169,6 +169,10 @@ export class LocalGame {
     return this.current.san ?? ''
   }
 
+  get currentId(): string {
+    return this.current.id
+  }
+
   get currentFen(): string {
     return this.current.fen
   }

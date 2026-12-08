@@ -37,6 +37,7 @@ Chesslab brings several study tools together behind one Go chess engine and one 
 | **Analysis Board** (`/`) | A Lichess-style opening database + Stockfish analysis board with move-tree navigation, sidelines, and live opening statistics. |
 | **Opening Study** (`/opening-study`) | Feed it a Lichess study URL and it becomes a spaced-repetition drilling deck: play your repertoire from memory, get corrected instantly, and let a Leitner-style scheduler decide what you see next. |
 | **Study from Book** (`/book-study`) | Read one private book chapter at a time beside an interactive board, freely explore each supplied lesson or puzzle position, and keep completion progress per user. |
+| **Saved Study** (`/saved-study`) | Bookmark interesting positions, tag them, write a note and keep a move tree with sidelines on each. Available to the owner account only. |
 
 Everything below the UI is real: legal-move generation, check/mate/stalemate detection, SAN
 notation with disambiguation, and non-destructive move trees. Interactive boards use a local

@@ -19,6 +19,10 @@ import { useViewportWidth, useViewportHeight, clamp } from '@/hooks/useViewportW
 import { flatten } from '@/lib/chess/moveTree'
 import { positionKey } from '@/lib/chess/positionKey'
 import MoveStrip from '@/components/history/MoveStrip'
+import SavePositionDialog from '@/components/savedStudy/SavePositionDialog'
+import { BookmarkIcon } from '@/components/savedStudy/shared'
+import { useSavedStudyAccess } from '@/lib/savedStudy/access'
+import { showToast } from '@/lib/toast'
 import { MaterialRow, computeMaterialRows } from '@/components/board/MaterialCorners'
 
 const DESKTOP_SQUARE_SIZE = 72
@@ -117,6 +121,16 @@ export default function Home() {
   const [animateMove, setAnimateMove] = useState(false)
   const [editing, setEditing] = useState(false)
   const [editError, setEditError] = useState<string | null>(null)
+  const savedStudy = useSavedStudyAccess()
+  const [saving, setSaving] = useState<{ fen: string; flipped: boolean } | null>(null)
+
+  useEffect(() => {
+    const fen = new URLSearchParams(window.location.search).get('fen')
+    if (!fen) return
+    window.history.replaceState(null, '', '/')
+    void Promise.resolve().then(() => setPosition(fen))
+  }, [setPosition])
+
   const stepPrev = useCallback(() => {
     setAnimateMove(true)
     navPrev()
@@ -229,11 +243,14 @@ export default function Home() {
       } else if (e.key === 'ArrowRight') {
         e.preventDefault()
         stepNext()
+      } else if (savedStudy && !editing && (e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault()
+        setSaving({ fen: boardState.fen, flipped })
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [stepPrev, stepNext])
+  }, [stepPrev, stepNext, savedStudy, editing, boardState.fen, flipped])
 
   if (!boardState) return null
 
@@ -306,6 +323,27 @@ export default function Home() {
         )}
     </div>
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+      {savedStudy && (
+        <button
+          onClick={() => setSaving({ fen: boardState.fen, flipped })}
+          title="Save position (S)"
+          aria-label="Save position"
+          style={{
+            width: ctlSize,
+            height: ctlSize,
+            border: '1px solid #eae8e2',
+            background: '#fff',
+            borderRadius: 6,
+            color: saving ? '#4a90d9' : '#9a978f',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <BookmarkIcon filled={!!saving} />
+        </button>
+      )}
       <EngineSettingsButton size={ctlSize} settings={engineSettings} onChange={updateEngineSettings} onReset={resetEngineSettings} />
       <button
         onClick={cycleEvalDisplay}
@@ -600,6 +638,18 @@ export default function Home() {
         </div>
       </div>
       </div>
+      {savedStudy && saving && (
+        <SavePositionDialog
+          key={saving.fen}
+          fen={saving.fen}
+          flipped={saving.flipped}
+          onClose={() => setSaving(null)}
+          onSaved={() => {
+            setSaving(null)
+            showToast('Position saved to Saved Study')
+          }}
+        />
+      )}
     </main>
   )
 }

@@ -73,6 +73,15 @@ func NewRouter(h *Handler) http.Handler {
 			r.Delete("/{bookId}/{itemId}", h.DeleteBookSavedLine)
 		})
 
+		r.Route("/api/saved-positions", func(r chi.Router) {
+			r.Use(h.savedStudyOnly)
+			r.Get("/", h.ListSavedPositions)
+			r.Post("/", h.CreateSavedPosition)
+			r.Get("/{id}", h.GetSavedPosition)
+			r.Patch("/{id}", h.UpdateSavedPosition)
+			r.Delete("/{id}", h.DeleteSavedPosition)
+		})
+
 		r.Get("/api/puzzles/themes", h.GetPuzzleThemes)
 		r.Post("/api/puzzles/next", h.NextPuzzle)
 		r.Post("/api/puzzles/result", h.SubmitPuzzleResult)

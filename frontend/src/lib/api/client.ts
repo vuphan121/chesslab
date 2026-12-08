@@ -5,6 +5,7 @@ import { getToken, setToken, clearToken } from '@/lib/auth/token'
 import type { ActivityEvent, SendResult } from '@/lib/activity/tracker'
 import { fetchPdfWithCache } from '@/lib/books/pdfCache'
 import { ApiError, isRetryable } from '@/lib/offline/errors'
+import type { SavedPosition, SavedPositionPatch, SavedPositionSummary } from '@/lib/savedStudy/types'
 import { cacheFirst, deleteCache, dropCachedRepertoiresExcept, enqueue, listOutbox, networkFirst, readCache, refreshCache, removeOutboxItem, writeCache } from '@/lib/offline/cache'
 import { isMobileOfflineDevice } from '@/lib/offline/device'
 import { createPuzzleResultQueue, recordWithQueue, type PuzzleResultPayload } from '@/lib/puzzle/resultQueue'
@@ -868,3 +869,30 @@ export const recordWoodpeckerAttempt = (attempt: WoodpeckerAttempt): Promise<{ o
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(attempt),
   })
+
+export const listSavedPositions = (): Promise<{ positions: SavedPositionSummary[] }> =>
+  request('/api/saved-positions/', { cache: 'no-store' })
+
+export const getSavedPosition = (id: number): Promise<SavedPosition> =>
+  request(`/api/saved-positions/${id}`, { cache: 'no-store' })
+
+export const createSavedPosition = (position: SavedPositionPatch & { fen: string }): Promise<SavedPosition> =>
+  request('/api/saved-positions/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(position),
+  })
+
+export const updateSavedPosition = (id: number, patch: SavedPositionPatch, keepalive = false): Promise<SavedPosition> =>
+  request(`/api/saved-positions/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+    keepalive,
+  })
+
+export async function deleteSavedPosition(id: number): Promise<void> {
+  const res = await apiFetch(`${API}/api/saved-positions/${id}`, { method: 'DELETE', headers: authHeader() })
+  if (res.status === 401) clearToken()
+  if (!res.ok && res.status !== 404) throw new ApiError((await res.text()) || res.statusText, res.status)
+}
