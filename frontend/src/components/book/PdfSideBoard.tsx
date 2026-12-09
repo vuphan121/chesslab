@@ -9,11 +9,9 @@ import { flatten } from '@/lib/chess/moveTree'
 import { playMoveSound } from '@/lib/sound'
 import { arrowShapes } from '@/lib/engine/arrows'
 import { useEngineAnalysis } from '@/hooks/useEngineAnalysis'
-import { useEngineSettings } from '@/lib/engine/settings'
+import { autoAnalysisSettings, useEngineSettings } from '@/lib/engine/settings'
 import type { BoardState } from '@/lib/chess/types'
 import type { GameState } from '@/lib/api/client'
-
-const BOOK_ANALYSIS_DEPTH = 20
 
 function toBoardState(gs: GameState, selected: string | null): BoardState {
   const pieces: BoardState['pieces'] = {}
@@ -39,12 +37,12 @@ export default function PdfSideBoard({ squareSize, onClose }: { squareSize: numb
   const [gs, setGs] = useState<GameState>(() => game.snapshot())
   const [selected, setSelected] = useState<string | null>(null)
   const [flipped, setFlipped] = useState(false)
-  const [analysisOn, setAnalysisOn] = useState(false)
+  const [analysisOn, setAnalysisOn] = useState(true)
   const [editing, setEditing] = useState(false)
   const [editorError, setEditorError] = useState<string | null>(null)
   const [turnError, setTurnError] = useState<string | null>(null)
   const [sharedSettings] = useEngineSettings()
-  const engineSettings = useMemo(() => ({ ...sharedSettings, limit: 'depth' as const, depth: BOOK_ANALYSIS_DEPTH }), [sharedSettings])
+  const engineSettings = useMemo(() => autoAnalysisSettings(sharedSettings), [sharedSettings])
 
   const commit = useCallback((sound: boolean) => {
     setGs(game.snapshot())

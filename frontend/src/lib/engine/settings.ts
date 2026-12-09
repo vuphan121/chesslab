@@ -48,6 +48,13 @@ export function engineDefaults(mobile: boolean): EngineSettings {
 
 export const DEFAULT_ENGINE_SETTINGS = engineDefaults(false)
 
+export const AUTO_ANALYSIS_SECONDS = 8
+const AUTO_ANALYSIS_MAX_HASH_MB = 64
+
+export function autoAnalysisSettings(base: EngineSettings): EngineSettings {
+  return { ...base, limit: 'time', timeSec: AUTO_ANALYSIS_SECONDS, useCloud: true, hashMb: Math.min(base.hashMb, AUTO_ANALYSIS_MAX_HASH_MB) }
+}
+
 const STORAGE_KEY = 'chesslab.analysis.engineSettings'
 
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {

@@ -11,7 +11,7 @@ import FeedbackStrip from '@/components/trainer/FeedbackStrip'
 import { useWoodpeckerSession } from '@/hooks/useWoodpeckerSession'
 import { useEngineAnalysis } from '@/hooks/useEngineAnalysis'
 import { useViewportWidth, useViewportHeight, clamp } from '@/hooks/useViewportWidth'
-import { useEngineSettings } from '@/lib/engine/settings'
+import { autoAnalysisSettings, useEngineSettings } from '@/lib/engine/settings'
 import { arrowShapes, type CandidateLine } from '@/lib/engine/arrows'
 import { positionKey } from '@/lib/chess/positionKey'
 
@@ -33,8 +33,6 @@ const PANEL_MAX_WIDTH = 340
 const EVAL_SLOT = 38
 const SIDE_GAP = 16
 const BUTTON_COLUMN_WIDTH = 150
-const PUZZLE_MAX_HASH_MB = 16
-const PUZZLE_ANALYSIS_DEPTH = 15
 const SOLUTION_ARROW_COLOR = 'rgba(0, 48, 136, 0.4)'
 
 export default function WoodpeckerTrain({ topRight }: { topRight: React.ReactNode }) {
@@ -61,13 +59,10 @@ export default function WoodpeckerTrain({ topRight }: { topRight: React.ReactNod
 
   const finished = s.status === 'solved' || s.status === 'failed'
   const navigable = finished || s.status === 'playing'
-  const [analysisOn, setAnalysisOn] = useState(false)
-  if (!finished && analysisOn) setAnalysisOn(false)
+  const [analysisOff, setAnalysisOff] = useState(false)
+  const analysisOn = !analysisOff
   const analysisActive = finished && analysisOn
-  const analysisSettings = useMemo(
-    () => ({ ...engineSettings, limit: 'depth' as const, depth: PUZZLE_ANALYSIS_DEPTH, hashMb: Math.min(engineSettings.hashMb, PUZZLE_MAX_HASH_MB) }),
-    [engineSettings],
-  )
+  const analysisSettings = useMemo(() => autoAnalysisSettings(engineSettings), [engineSettings])
   const { analysis, analysisFen } = useEngineAnalysis({
     fen: s.boardState?.fen ?? null,
     gameOver: s.boardState?.isGameOver ?? false,
@@ -235,7 +230,7 @@ export default function WoodpeckerTrain({ topRight }: { topRight: React.ReactNod
             <RetryIcon />
           </button>
           <button
-            onClick={() => setAnalysisOn((on) => !on)}
+            onClick={() => setAnalysisOff((off) => !off)}
             className="tap"
             style={iconButton(analysisOn ? 'active' : 'plain')}
             title="Analysis"
