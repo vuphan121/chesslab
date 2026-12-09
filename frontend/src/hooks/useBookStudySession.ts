@@ -2,17 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getBook, getBookProgress, markItemDone, recordBookStudyActivity, getBookSavedLine, saveBookLine } from '@/lib/api/client'
-import type { Analysis, GameState, FenEval, SavedLine, SavedLineMove } from '@/lib/api/client'
+import type { GameState, FenEval, SavedLine, SavedLineMove } from '@/lib/api/client'
 import type { BoardState, Color, MoveNode, PieceType, Square } from '@/lib/chess/types'
 import { activeLine, flatten } from '@/lib/chess/moveTree'
 import { LocalGame, START_FEN } from '@/lib/chess/localGame'
 import { playMoveSound } from '@/lib/sound'
-import { acquireEngine, releaseEngine } from '@/lib/engine/browserEngine'
+import { useEngineAnalysis } from '@/hooks/useEngineAnalysis'
+import { autoAnalysisSettings, useEngineSettings } from '@/lib/engine/settings'
 import { MoveEvaluator } from '@/lib/engine/moveEval'
-import { lookupAnalysis, lookupEval } from '@/lib/lichess/lookup'
+import { lookupEval } from '@/lib/lichess/lookup'
 import type { Book, BookItem, LineNote } from '@/lib/books/types'
 
-const ANALYSIS_CACHE_LIMIT = 200
 const STANDARD_START_BOOKS = new Set(['chess-structures', 'chess-imbalances'])
 
 function toBoardState(gs: GameState, selectedSquare: Square | null): BoardState {
@@ -70,11 +70,7 @@ export function useBookStudySession() {
   const [moveError, setMoveError] = useState<string | null>(null)
   const [flipped, setFlipped] = useState(false)
   const [analysisEnabled, setAnalysisEnabled] = useState(false)
-  const [analysis, setAnalysis] = useState<Analysis | null>(null)
-  const [analysisFen, setAnalysisFen] = useState<string | null>(null)
-  const [analysisLoading, setAnalysisLoading] = useState(false)
-  const [analysisError, setAnalysisError] = useState<string | null>(null)
-  const [moveEvals, setMoveEvals] = useState<Record<string, FenEval>>({})
+  const [storedEvals, setMoveEvals] = useState<Record<string, FenEval>>({})
   const [savedLine, setSavedLine] = useState<SavedLine | null>(null)
   const [savingLine, setSavingLine] = useState(false)
   const [saveNote, setSaveNote] = useState<string | null>(null)
@@ -91,11 +87,9 @@ export function useBookStudySession() {
   const [lineNotes, setLineNotes] = useState<Record<string, LineNote>>({})
   const [solutionShown, setSolutionShown] = useState(false)
   const moveReqId = useRef(0)
-  const analysisReqId = useRef(0)
   const itemReqId = useRef(0)
   const boardRevisionRef = useRef(0)
   const moveEvalsRef = useRef<Record<string, FenEval>>({})
-  const analysisCacheRef = useRef<Map<string, Analysis>>(new Map())
   const analysisLoadingRef = useRef(false)
 
   const createGame = useCallback(async (fen: string): Promise<GameState> => {
@@ -123,10 +117,6 @@ export function useBookStudySession() {
     return bookGame.snapshot()
   }, [bookGame])
 
-  useEffect(() => {
-    moveEvalsRef.current = moveEvals
-  }, [moveEvals])
-
   const flatItems = useMemo<FlatItem[]>(() => {
     if (!book) return []
     const out: FlatItem[] = []
@@ -142,103 +132,33 @@ export function useBookStudySession() {
   const boardState: BoardState | null = gameState ? toBoardState(gameState, selected) : null
   const currentFen = gameState?.fen ?? null
 
+  const [sharedEngineSettings] = useEngineSettings()
+  const engineSettings = useMemo(() => autoAnalysisSettings(sharedEngineSettings), [sharedEngineSettings])
+  const engineState = useEngineAnalysis({
+    fen: currentFen,
+    gameOver: gameState?.isGameOver ?? false,
+    enabled: analysisEnabled,
+    settings: engineSettings,
+    immediate: true,
+  })
+  const analysis = engineState.analysis
+  const analysisFen = engineState.analysisFen
+  const analysisLoading = engineState.analyzing
+  const analysisError = engineState.engineError
+
   useEffect(() => {
-    if (!analysisEnabled || !currentFen) return
+    analysisLoadingRef.current = analysisLoading
+  }, [analysisLoading])
 
-    const cached = analysisCacheRef.current.get(currentFen)
-    if (cached) {
-      setAnalysis(cached)
-      setAnalysisFen(currentFen)
-      analysisLoadingRef.current = false
-      setAnalysisLoading(false)
-      setAnalysisError(null)
-      return
-    }
+  const moveEvals = useMemo(() => {
+    if (analysisLoading || !analysis || !analysisFen || analysis.lines.length === 0) return storedEvals
+    const top = analysis.lines[0]
+    return { [analysisFen]: { score: top.score, mate: top.mate, depth: top.depth }, ...storedEvals }
+  }, [analysis, analysisFen, analysisLoading, storedEvals])
 
-    const fen = currentFen
-    const requestID = ++analysisReqId.current
-    let cancelled = false
-    const isCurrent = () => !cancelled && requestID === analysisReqId.current
-    analysisLoadingRef.current = true
-    setAnalysisLoading(true)
-    setAnalysisError(null)
-    const engine = acquireEngine()
-    let job: { cancel: () => void } | null = null
-    const lookup = new AbortController()
-    let fallbackTimer: ReturnType<typeof setTimeout> | null = null
-    const record = (result: Analysis) => {
-      const cache = analysisCacheRef.current
-      cache.delete(fen)
-      cache.set(fen, result)
-      if (cache.size > ANALYSIS_CACHE_LIMIT) cache.delete(cache.keys().next().value as string)
-      if (result.lines.length > 0 && !(fen in moveEvalsRef.current)) {
-        const top = result.lines[0]
-        setMoveEvals((prev) => ({ ...prev, [fen]: { score: top.score, mate: top.mate, depth: top.depth } }))
-      }
-    }
-    ;(async () => {
-      try {
-        const found = await Promise.race([
-          lookupAnalysis(fen, 3, lookup.signal).catch(() => null),
-          new Promise<null>((resolve) => {
-            fallbackTimer = setTimeout(() => resolve(null), 500)
-          }),
-        ])
-        if (fallbackTimer) clearTimeout(fallbackTimer)
-        if (!isCurrent()) return
-        if (found) {
-          record(found)
-          setAnalysis(found)
-          setAnalysisFen(fen)
-          setAnalysisLoading(false)
-          analysisLoadingRef.current = false
-          return
-        }
-        const started = engine.start({
-          fen,
-          lines: 3,
-          hashMb: 16,
-          limit: 'depth',
-          depth: 14,
-          timeSec: 0,
-          onUpdate: (partial) => {
-            if (isCurrent()) {
-              setAnalysis(partial)
-              setAnalysisFen(fen)
-            }
-          },
-        })
-        job = started
-        const result = await started.done
-        if (!isCurrent()) return
-        if (result.error) throw new Error(result.error)
-        if (result.analysis && result.completed) {
-          record(result.analysis)
-          setAnalysis(result.analysis)
-          setAnalysisFen(fen)
-        }
-      } catch (err: unknown) {
-        if (isCurrent()) {
-          setAnalysis(null)
-          setAnalysisFen(null)
-          setAnalysisError(err instanceof Error ? err.message : 'Analysis is unavailable.')
-        }
-      } finally {
-        if (isCurrent()) {
-          analysisLoadingRef.current = false
-          setAnalysisLoading(false)
-        }
-      }
-    })()
-    return () => {
-      cancelled = true
-      analysisLoadingRef.current = false
-      lookup.abort()
-      if (fallbackTimer) clearTimeout(fallbackTimer)
-      job?.cancel()
-      releaseEngine()
-    }
-  }, [analysisEnabled, currentFen])
+  useEffect(() => {
+    moveEvalsRef.current = moveEvals
+  }, [moveEvals])
 
   const evaluatorRef = useRef<MoveEvaluator | null>(null)
   useEffect(() => {
@@ -313,11 +233,7 @@ export function useBookStudySession() {
     setMoveError(null)
     if (!keepOrientation) setFlipped(standard ? false : item.sideToMove === 'b')
     boardRevisionRef.current++
-    analysisCacheRef.current = new Map()
     setMoveEvals({})
-    setAnalysis(null)
-    setAnalysisFen(null)
-    setAnalysisError(null)
     setSavedLine(null)
     setSaveNote(null)
     let gs = await apiSetPosition(gid, standard ? START_FEN : fenForItem(item))
@@ -773,7 +689,6 @@ export function useBookStudySession() {
 
   const restart = useCallback(() => {
     moveReqId.current++
-    analysisReqId.current++
     itemReqId.current++
     setPhase('setup')
     setBook(null)
@@ -784,13 +699,9 @@ export function useBookStudySession() {
     setMoveError(null)
     setFlatIndex(0)
     setAnalysisEnabled(false)
-    setAnalysis(null)
-    setAnalysisFen(null)
-    setAnalysisError(null)
     setMoveEvals({})
     setSavedLine(null)
     setSaveNote(null)
-    analysisCacheRef.current = new Map()
     setCompletedItemIds(new Set())
     setCompletionError(null)
   }, [])
