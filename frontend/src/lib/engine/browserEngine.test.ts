@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { BrowserEngine } from './browserEngine'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { BrowserEngine, ENGINE_SCRIPT, FULL_ENGINE_SCRIPT } from './browserEngine'
 import type { EngineRequest, WorkerLike } from './browserEngine'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -244,5 +244,54 @@ describe('BrowserEngine robustness', () => {
     worker.info(12, 'e2e4 e7e5')
     worker.say('bestmove e2e4')
     expect((await good.done).analysis?.bestMove).toBe('e2e4')
+  })
+
+  describe('upgrade to the full engine', () => {
+    afterEach(() => vi.unstubAllGlobals())
+
+    function upgrading(failFull = false) {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 200 })))
+      const workers: { script: string; worker: FakeWorker }[] = []
+      const engine = new BrowserEngine((script) => {
+        const worker = new FakeWorker()
+        workers.push({ script, worker })
+        if (failFull && script === FULL_ENGINE_SCRIPT) {
+          worker.postMessage = () => queueMicrotask(() => worker.onerror?.({ message: 'wasm too big' }))
+        }
+        return worker
+      }, true)
+      return { workers, engine }
+    }
+
+    async function finish(workers: { worker: FakeWorker }[], index: number, engine: BrowserEngine, over: Partial<EngineRequest> = {}) {
+      const job = engine.start(request(over))
+      await vi.waitFor(() => expect(goCount(workers[index].worker)).toBe(1))
+      workers[index].worker.info(12, 'e2e4 e7e5')
+      workers[index].worker.say('bestmove e2e4')
+      return job.done
+    }
+
+    it('starts on the lite engine, then moves to the full engine once it is downloaded', async () => {
+      const { workers, engine } = upgrading()
+      expect((await finish(workers, 0, engine)).analysis?.bestMove).toBe('e2e4')
+      expect(workers[0].script).toBe(ENGINE_SCRIPT)
+      await vi.waitFor(() => expect(workers[0].worker.terminated).toBe(true))
+
+      const second = await finish(workers, 1, engine, { fen: AFTER_E4 })
+      expect(second.error).toBeUndefined()
+      expect(workers[1].script).toBe(FULL_ENGINE_SCRIPT)
+      expect(workers[1].worker.sent).toContain('setoption name Hash value 32')
+    })
+
+    it('goes back to the lite engine, keeping the queued search, when the full engine will not start', async () => {
+      const { workers, engine } = upgrading(true)
+      await finish(workers, 0, engine)
+      await vi.waitFor(() => expect(workers[0].worker.terminated).toBe(true))
+
+      const result = await finish(workers, 2, engine, { fen: START })
+      expect(workers.map((w) => w.script)).toEqual([ENGINE_SCRIPT, FULL_ENGINE_SCRIPT, ENGINE_SCRIPT])
+      expect(result.error).toBeUndefined()
+      expect(result.analysis?.bestMove).toBe('e2e4')
+    })
   })
 })

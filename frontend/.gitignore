@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Full Stockfish engine, copied from node_modules by scripts/copy-stockfish.mjs (about 99 MB)
+public/stockfish/stockfish-19-single.*

@@ -13,6 +13,8 @@ import { useEngineSettings } from '@/lib/engine/settings'
 import type { BoardState } from '@/lib/chess/types'
 import type { GameState } from '@/lib/api/client'
 
+const BOOK_ANALYSIS_DEPTH = 20
+
 function toBoardState(gs: GameState, selected: string | null): BoardState {
   const pieces: BoardState['pieces'] = {}
   for (const [square, piece] of Object.entries(gs.pieces)) pieces[square] = { type: piece.type, color: piece.color }
@@ -41,7 +43,8 @@ export default function PdfSideBoard({ squareSize, onClose }: { squareSize: numb
   const [editing, setEditing] = useState(false)
   const [editorError, setEditorError] = useState<string | null>(null)
   const [turnError, setTurnError] = useState<string | null>(null)
-  const [engineSettings] = useEngineSettings()
+  const [sharedSettings] = useEngineSettings()
+  const engineSettings = useMemo(() => ({ ...sharedSettings, limit: 'depth' as const, depth: BOOK_ANALYSIS_DEPTH }), [sharedSettings])
 
   const commit = useCallback((sound: boolean) => {
     setGs(game.snapshot())

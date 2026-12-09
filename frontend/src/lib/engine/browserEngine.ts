@@ -1,10 +1,34 @@
 import type { Analysis } from '@/lib/api/client'
 import { buildAnalysis } from './buildAnalysis'
+import { isMobileDevice } from './settings'
 import type { SearchLimit } from './settings'
 import { parseInfo } from './uci'
 import type { UciInfo } from './uci'
 
 export const ENGINE_SCRIPT = '/stockfish/stockfish-19-lite-single.js'
+export const FULL_ENGINE_SCRIPT = '/stockfish/stockfish-19-single.js'
+export const FULL_ENGINE_WASM = '/stockfish/stockfish-19-single.wasm'
+const FULL_BOOT_TIMEOUT_MS = 60000
+
+export function canUseFullEngine(): boolean {
+  if (typeof window === 'undefined' || typeof Worker === 'undefined') return false
+  if (isMobileDevice()) return false
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } }
+  if (nav.connection?.saveData) return false
+  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory < 4) return false
+  return true
+}
+
+export async function prefetchFullEngine(): Promise<boolean> {
+  try {
+    const responses = await Promise.all([fetch(FULL_ENGINE_SCRIPT), fetch(FULL_ENGINE_WASM)])
+    if (!responses.every((r) => r.ok)) return false
+    await Promise.all(responses.map((r) => r.blob()))
+    return true
+  } catch {
+    return false
+  }
+}
 
 const FIRST_EMIT_DELAY_MS = 30
 const EMIT_INTERVAL_MS = 150
@@ -64,8 +88,14 @@ export class BrowserEngine {
   private appliedHash = 0
   private appliedLines = 0
   private crashTimes: number[] = []
+  private script = ENGINE_SCRIPT
+  private upgradeState: 'off' | 'idle' | 'fetching' | 'ready' = 'off'
+  private createWorker: (script: string) => WorkerLike
 
-  constructor(private createWorker: () => WorkerLike = () => new Worker(ENGINE_SCRIPT) as unknown as WorkerLike) {}
+  constructor(createWorker?: (script: string) => WorkerLike, upgradeToFull = false) {
+    this.createWorker = createWorker ?? ((script) => new Worker(script) as unknown as WorkerLike)
+    if (upgradeToFull && (createWorker || canUseFullEngine())) this.upgradeState = 'idle'
+  }
 
   start(req: EngineRequest): EngineJob {
     let resolve!: (result: EngineResult) => void
@@ -135,14 +165,23 @@ export class BrowserEngine {
     if (this.booting) return this.booting
     this.booting = new Promise<void>((resolve, reject) => {
       try {
-        const worker = this.createWorker()
+        const worker = this.createWorker(this.script)
         this.worker = worker
+        if (this.script === FULL_ENGINE_SCRIPT) {
+          setTimeout(() => {
+            if (this.worker === worker && this.bootStep !== null) reject(new Error('The full engine took too long to start.'))
+          }, FULL_BOOT_TIMEOUT_MS)
+        }
         this.bootResolve = resolve
         this.bootStep = 'uci'
         worker.onmessage = (event) => this.onLine(String(event.data))
         worker.onerror = (event) => {
           const message = event.message || 'The browser engine failed to load.'
           const duringBoot = this.bootStep !== null
+          if (duringBoot && this.script === FULL_ENGINE_SCRIPT) {
+            reject(new Error(message))
+            return
+          }
           this.crash(message, duringBoot)
           if (duringBoot) reject(new Error(message))
         }
@@ -154,12 +193,52 @@ export class BrowserEngine {
     return this.booting
   }
 
+  private resetWorker(): void {
+    this.worker?.terminate()
+    this.worker = null
+    this.booting = null
+    this.bootStep = null
+    this.bootResolve = null
+    this.appliedHash = 0
+    this.appliedLines = 0
+  }
+
+  private fallBackToLite(): boolean {
+    if (this.script === ENGINE_SCRIPT) return false
+    this.script = ENGINE_SCRIPT
+    this.upgradeState = 'off'
+    this.resetWorker()
+    return true
+  }
+
+  private startUpgrade(): void {
+    this.upgradeState = 'fetching'
+    void prefetchFullEngine().then((ok) => {
+      if (this.upgradeState !== 'fetching') return
+      this.upgradeState = ok ? 'ready' : 'off'
+      if (ok && !this.running && !this.queued) this.swapToFull()
+    })
+  }
+
+  private swapToFull(): void {
+    if (this.upgradeState !== 'ready' || this.running) return
+    this.upgradeState = 'off'
+    this.script = FULL_ENGINE_SCRIPT
+    this.resetWorker()
+  }
+
   private async pump(): Promise<void> {
     if (this.running || this.pumping) return
+    this.swapToFull()
     this.pumping = true
     try {
       await this.boot()
+      if (this.upgradeState === 'idle') this.startUpgrade()
     } catch (err) {
+      if (this.fallBackToLite()) {
+        queueMicrotask(() => void this.pump())
+        return
+      }
       this.crash(err instanceof Error ? err.message : String(err), true)
       return
     } finally {
@@ -282,7 +361,7 @@ let shared: BrowserEngine | null = null
 let users = 0
 
 export function acquireEngine(): BrowserEngine {
-  if (!shared) shared = new BrowserEngine()
+  if (!shared) shared = new BrowserEngine(undefined, true)
   users++
   return shared
 }
