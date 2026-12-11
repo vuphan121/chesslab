@@ -15,6 +15,7 @@ const PUZZLE_BOOKS = 'Puzzle books'
 const UNCATEGORIZED = 'Others'
 
 const CATEGORIES: { name: string; matches: (book: BookSummary) => boolean }[] = [
+  { name: 'Dvoretsky', matches: (book) => book.author.includes('Dvoretsky') && !/endgame/i.test(book.title) },
   { name: 'Yusupov series', matches: (book) => book.author.includes('Yusupov') },
   { name: 'How to Study Chess on Your Own', matches: (book) => /how to study chess on your own/i.test(book.title) },
   { name: 'Endgames', matches: (book) => /endgame/i.test(book.title) && !book.title.startsWith(GM_PREFIX) && !book.author.includes('Naroditsky') },
