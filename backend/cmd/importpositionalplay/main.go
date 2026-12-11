@@ -43,6 +43,12 @@ type commentaryGame struct {
 	Line json.RawMessage `json:"line"`
 }
 
+type exerciseTurn struct {
+	Exercise   int    `json:"exercise"`
+	FirstMover string `json:"firstMover"`
+	Result     string `json:"result"`
+}
+
 type parsedChapter struct {
 	Positions []parsedPosition `json:"positions"`
 }
@@ -98,6 +104,7 @@ func main() {
 	root := flag.String("root", "../tmp/positional-play", "parser output root (chapter-0..5)")
 	commentary := flag.String("commentary", "../tmp/positional-play/commentary/games.json", "commentary_parser.py games.json (optional)")
 	maxFailed := flag.Float64("max-failed-ratio", 0.10, "attach a game's author line only if at most this share of its moves failed to parse")
+	turnsPath := flag.String("turns", "../tmp/positional-play/commentary/exercise-turns.json", "exercise_turns.py output: first mover and result of each solution game (optional)")
 	outPath := flag.String("out", "", "also write the book JSON to this file (for a local overlay; never touches Neon)")
 	puzzles := flag.Bool("exercise-puzzles", false, "turn exercises whose diagram matches a solution game into puzzles carrying the author's line")
 	apply := flag.Bool("apply", false, "write the book to Neon (otherwise dry run)")
@@ -112,6 +119,16 @@ func main() {
 		}
 		for _, g := range all {
 			games[g.Exercise] = g
+		}
+	}
+	turns := map[int]exerciseTurn{}
+	if raw, err := os.ReadFile(*turnsPath); err == nil {
+		var all []exerciseTurn
+		if err := json.Unmarshal(raw, &all); err != nil {
+			log.Fatalf("decode turns: %v", err)
+		}
+		for _, t := range all {
+			turns[t.Exercise] = t
 		}
 	}
 	solutionPages, lineCount, puzzleCount := 0, 0, 0
@@ -133,6 +150,10 @@ func main() {
 				continue
 			}
 			side := p.SideToMove
+			turn, hasTurn := turns[p.DiagramNumber]
+			if number == 5 && hasTurn && (turn.FirstMover == "w" || turn.FirstMover == "b") {
+				side = turn.FirstMover
+			}
 			if side != "w" && side != "b" {
 				side = "w"
 			}
@@ -140,6 +161,9 @@ func main() {
 				ID: fmt.Sprintf("pp-ch%d-diagram-%d", number, p.DiagramNumber), ChapterID: chapter.ID, Type: "lesson",
 				FEN: p.PiecePlacement + " " + side + " - - 0 1", SideToMove: side,
 				Prompt: "Explore the position on the board.", SourcePage: p.SourcePage, BookPage: p.BookPage, MasterPDFPage: p.MasterPDFPage,
+			}
+			if number == 5 && hasTurn {
+				item.Result = turn.Result
 			}
 			if g, ok := games[p.DiagramNumber]; ok && number == 5 {
 				item.Prompt = fmt.Sprintf("Exercise %d: find the best move.", p.DiagramNumber)
@@ -151,7 +175,7 @@ func main() {
 					item.Type = "puzzle"
 					puzzleCount++
 				}
-				if good && len(fields) > 1 && placementDiff(p.PiecePlacement, fields[0]) <= 3 && (p.SideToMove == "" || p.SideToMove == fields[1]) {
+				if good && len(fields) > 1 && placementDiff(p.PiecePlacement, fields[0]) <= 3 {
 					lineCount++
 					if *puzzles {
 						item.FEN, item.SideToMove, item.Line = g.StartFEN, fields[1], g.Line

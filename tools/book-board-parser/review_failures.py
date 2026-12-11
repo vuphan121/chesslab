@@ -11,10 +11,13 @@ from pathlib import Path
 import cv2
 
 
+IGNORE_TURN = False
+
+
 def is_issue(record: dict) -> str | None:
     if record.get("recognitionStatus") != "ok":
         return record.get("error", "ChessOCR did not return a valid piece placement")
-    if record.get("sideToMove") not in {"w", "b"}:
+    if not IGNORE_TURN and record.get("sideToMove") not in {"w", "b"}:
         return record.get("turnDetection", "side-to-move marker could not be read")
     return None
 
@@ -23,12 +26,17 @@ def main() -> None:
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--parser-root", default="tools/book-board-parser/work/build-up-your-chess-1")
     cli.add_argument("--output", default="tools/book-board-parser/work/review/queue.json")
+    cli.add_argument("--first-chapter", type=int, default=3)
+    cli.add_argument("--last-chapter", type=int, default=24)
+    cli.add_argument("--ignore-turn", action="store_true", help="queue only diagrams ChessOCR could not read (books with no turn marker)")
     args = cli.parse_args()
+    global IGNORE_TURN
+    IGNORE_TURN = args.ignore_turn
     root, output = Path(args.parser_root), Path(args.output)
     contexts = output.parent / "contexts"
     crops = output.parent / "crops"
     items: list[dict] = []
-    for chapter in range(3, 25):
+    for chapter in range(args.first_chapter, args.last_chapter + 1):
         payload = json.loads((root / f"chapter-{chapter}" / "positions.json").read_text(encoding="utf-8"))
         for record in payload["positions"]:
             reason = is_issue(record)
