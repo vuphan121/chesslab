@@ -328,10 +328,21 @@ export function useBookStudySession() {
       setLoading(true)
       setLoadError(null)
       try {
-        const [b, progress] = await Promise.all([
-          getBook(bookId),
-          getBookProgress(bookId).catch(() => ({ done: [] })),
-        ])
+        let attempt = 0
+        let loaded: [Book, { done: string[] }]
+        for (;;) {
+          try {
+            loaded = await Promise.all([
+              getBook(bookId),
+              getBookProgress(bookId).catch(() => ({ done: [] as string[] })),
+            ])
+            break
+          } catch (error) {
+            if (!(error instanceof TypeError) || ++attempt >= 6) throw error
+            await new Promise((resolve) => setTimeout(resolve, 3000))
+          }
+        }
+        const [b, progress] = loaded
         setBook(b)
         bookIdRef.current = b.id
         bookPositionRef.current = new Set()
