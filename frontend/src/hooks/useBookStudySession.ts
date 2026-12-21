@@ -338,7 +338,7 @@ export function useBookStudySession() {
             ])
             break
           } catch (error) {
-            if (!(error instanceof TypeError) || ++attempt >= 6) throw error
+            if (!(error instanceof TypeError) || ++attempt >= 20) throw error
             await new Promise((resolve) => setTimeout(resolve, 3000))
           }
         }
