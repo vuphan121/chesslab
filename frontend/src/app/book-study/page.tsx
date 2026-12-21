@@ -48,6 +48,25 @@ export default function BookStudyPage() {
   useEffect(() => {
     if (studiedBookId && studiedChapterId) writeLastStudied(studiedBookId, studiedChapterId)
   }, [studiedBookId, studiedChapterId])
+  const [urlReady, setUrlReady] = useState(false)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const bookId = params.get('book')
+    if (!bookId) { setUrlReady(true); return }
+    loadStart(bookId, undefined, params.get('item') ?? undefined).finally(() => setUrlReady(true))
+  }, [loadStart])
+  useEffect(() => {
+    if (!urlReady) return
+    const url = new URL(window.location.href)
+    if (phase === 'studying' && studiedBookId && currentItemId) {
+      url.searchParams.set('book', studiedBookId)
+      url.searchParams.set('item', currentItemId)
+    } else if (phase === 'setup') {
+      url.searchParams.delete('book')
+      url.searchParams.delete('item')
+    } else return
+    window.history.replaceState(null, '', url)
+  }, [urlReady, phase, studiedBookId, currentItemId])
   useEffect(() => {
     setViewSolution(false)
   }, [currentItemId])

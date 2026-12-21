@@ -324,7 +324,7 @@ export function useBookStudySession() {
   }, [savedLine, busy, replayLine])
 
   const loadStart = useCallback(
-    async (bookId: string, chapterId?: string) => {
+    async (bookId: string, chapterId?: string, itemId?: string) => {
       setLoading(true)
       setLoadError(null)
       try {
@@ -343,7 +343,7 @@ export function useBookStudySession() {
           return
         }
         const chapter = chapterId ? b.chapters.find((c) => c.id === chapterId) : undefined
-        const startItem = chapter && chapter.items.length > 0 ? chapter.items[0] : items[0]
+        const startItem = items.find((it) => it.id === itemId) ?? (chapter && chapter.items.length > 0 ? chapter.items[0] : items[0])
         const startIndex = Math.max(0, items.findIndex((it) => it.id === startItem.id))
         setFlatIndex(startIndex)
 
