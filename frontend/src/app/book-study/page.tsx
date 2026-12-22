@@ -208,10 +208,10 @@ export default function BookStudyPage() {
             </div>}
             {current.item.type === 'puzzle' && current.item.line && !solutionShown && (
               <div style={{ width: boardSize, display: 'flex', alignItems: 'center', gap: 10, fontSize: 12 }}>
-                <span style={{ color: '#6a675f', flex: 1 }}>{current.item.prompt}</span>
-                {puzzleFeedback && (
-                  <span style={{ fontWeight: 700, color: puzzleFeedback.result === 'correct' ? '#25864d' : '#b1453b' }}>
-                    {puzzleFeedback.result === 'correct' ? `✓ ${puzzleFeedback.played} is the author's move` : `${puzzleFeedback.played} is not the author's move`}
+                <span style={{ color: '#6a675f', flex: 1 }}>{/find the best (move|continuation)\.?$/.test(current.item.prompt) ? '' : current.item.prompt}</span>
+                {puzzleFeedback?.result === 'correct' && (
+                  <span style={{ fontWeight: 700, color: '#25864d' }}>
+                    {`✓ ${puzzleFeedback.played} is the author's move`}
                   </span>
                 )}
               </div>
