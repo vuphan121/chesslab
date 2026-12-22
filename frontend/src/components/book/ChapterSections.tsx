@@ -32,7 +32,7 @@ export default function ChapterSections({ items, startIndex, activeItemId, compl
           const active = flat.item.id === activeItemId
           const isPuzzle = flat.item.type === 'puzzle'
           const completed = completedItemIds.has(flat.item.id)
-          const exerciseMatch = /^Exercise (\d+)/.exec(flat.item.prompt)
+          const exerciseMatch = /^Exercise (?:\d+-)?(\d+)/.exec(flat.item.prompt)
           if (!isPuzzle) lessonCount++
           const label = numbered && isPuzzle && exerciseMatch ? Number(exerciseMatch[1]) : numbered && !isPuzzle ? lessonCount : index + 1
           return (

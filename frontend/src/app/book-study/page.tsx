@@ -167,7 +167,7 @@ export default function BookStudyPage() {
                     onClick={() => {
                       if (viewSolution) { setViewSolution(false); return }
                       setViewSolution(true)
-                      if (sidebarsHidden && !isNarrow && !current.item.line) setSidebarsHidden(false)
+                      if (sidebarsHidden && !isNarrow) setSidebarsHidden(false)
                       if (current.item.type === 'puzzle' && current.item.line && !solutionShown) revealSolution()
                     }}
                     title={viewSolution ? 'Back to the exercise page' : "Open the author's solution page"}
