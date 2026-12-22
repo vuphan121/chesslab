@@ -597,6 +597,36 @@ export default function Board({
           )}
         </svg>
 
+        {!isDragging && [...(bestMove ? [bestMove] : []), ...analysisMoves.map((m) => m.uci)]
+          .filter((uci, index, all) => uci.length === 5 && 'qrbn'.includes(uci[4]) && all.indexOf(uci) === index)
+          .map((uci) => {
+            const fi = files.indexOf(uci[2])
+            const ri = ranks.indexOf(uci[3])
+            if (fi < 0 || ri < 0) return null
+            const color = uci[3] === '8' ? 'w' : 'b'
+            return (
+              <div
+                key={`promo-${uci}`}
+                style={{
+                  position: 'absolute',
+                  left: fi * squareSize,
+                  top: ri * squareSize,
+                  width: squareSize,
+                  height: squareSize,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  pointerEvents: 'none',
+                  zIndex: 6,
+                  opacity: 0.62,
+                  filter: 'blur(0.6px)',
+                }}
+              >
+                <Piece piece={{ type: uci[4] as PromoPiece, color }} size={squareSize * 0.85} />
+              </div>
+            )
+          })}
+
         {promo && (() => {
           const fi = files.indexOf(promo.to[0])
           const ri = ranks.indexOf(promo.to[1])
