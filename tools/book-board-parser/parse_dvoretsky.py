@@ -34,6 +34,15 @@ BOOK_PAGE_OFFSET = -4
 DPI = 200
 OCR_SCALE = 1.5
 RATIO = DPI / 72 / OCR_SCALE
+DIAGRAM_FIXES = {
+    "ch4-p087-01": "4-4", "ch7-p123-03": "7-4", "ch7-p136-02": "7-44",
+    "ch9-p149-03": "9-8", "ch9-p175-01": "9-87", "ch9-p217-01": "9-191",
+}
+EXERCISE_FIXES = {"ch5-p106-01": "5/5", "ch7-p125-03": "7/4", "ch7-p129-03": "7/7"}
+BOARD_FIXES = {
+    "ch1-p044-05": (1134, 1619, 1636, 2121), "ch4-p092-01": (1130, 447, 1631, 948), "ch9-p208-03": (1130, 1427, 1631, 1928),
+}
+SOLUTION_PAGE_FIXES = {"9/18": 365}
 
 
 def solution_pages(pages: dict) -> dict[str, int]:
@@ -43,7 +52,7 @@ def solution_pages(pages: dict) -> dict[str, int]:
             m = re.match(r"^(\d{1,2})/(\d{1,3})[.,*]", text.strip())
             if m:
                 found.setdefault(f"{m[1]}/{m[2]}", n)
-    return found
+    return {**found, **SOLUTION_PAGE_FIXES}
 
 
 def label_board(tokens: list, board: parser.Rectangle) -> dict:
@@ -87,14 +96,18 @@ def main() -> None:
         for master in range(first, last + 1):
             image = cv2.cvtColor(np.array(document[master - 1].render(scale=DPI / 72).to_pil().convert("RGB")), cv2.COLOR_RGB2BGR)
             for index, board in enumerate(parser.detect_boards(image, 175), 1):
+                identifier = f"ch{chapter}-p{master:03d}-{index:02d}"
+                if identifier in BOARD_FIXES:
+                    x, y, x1, y1 = BOARD_FIXES[identifier]
+                    board = parser.Rectangle(x, y, x1 - x, y1 - y)
                 margin = round(min(board.width, board.height) * 0.035)
                 crop = image[max(0, board.y - margin):board.y1 + margin, max(0, board.x - margin):board.x1 + margin]
                 path = out / "crops" / f"master-{master:03d}-{index:02d}.png"
                 cv2.imwrite(str(path), crop)
                 info = label_board(pages[str(master)], board)
-                exercise = info["exercise"]
+                exercise = EXERCISE_FIXES.get(identifier, info["exercise"])
                 records.append({
-                    "id": f"ch{chapter}-p{master:03d}-{index:02d}", "chapter": chapter, "diagram": info["label"],
+                    "id": identifier, "chapter": chapter, "diagram": DIAGRAM_FIXES.get(identifier, info["label"]),
                     "exercise": exercise, "sideToMove": info["side"],
                     "solutionMasterPage": solutions.get(exercise) if exercise else None,
                     "bookPage": master + BOOK_PAGE_OFFSET, "masterPDFPage": master, "chapterPDFPage": master - first + 1,

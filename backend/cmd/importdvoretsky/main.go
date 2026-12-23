@@ -9,6 +9,8 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -57,6 +59,12 @@ func loadDotEnv(path string) {
 	}
 }
 
+func diagramNumber(label string) int {
+	_, number, _ := strings.Cut(label, "-")
+	n, _ := strconv.Atoi(number)
+	return n
+}
+
 func main() {
 	root := flag.String("root", "../tmp/dvoretsky", "parse_dvoretsky.py / split_dvoretsky.py output root")
 	outPath := flag.String("out", "", "also write the book JSON to this file (never touches Neon)")
@@ -89,6 +97,16 @@ func main() {
 		}
 		chapter := book.Chapter{ID: fmt.Sprintf("dv-ch%d", number), Number: number, Name: info.Name}
 		used := map[string]bool{}
+		order, last := map[string]int{}, 0
+		for _, p := range source.Positions {
+			if n := diagramNumber(p.Diagram); n > 0 {
+				last = n
+			}
+			order[p.ID] = last
+		}
+		sort.SliceStable(source.Positions, func(i, j int) bool {
+			return order[source.Positions[i].ID] < order[source.Positions[j].ID]
+		})
 		for _, p := range source.Positions {
 			if p.PiecePlacement == "" {
 				missing++
@@ -114,7 +132,7 @@ func main() {
 			}
 			if p.Exercise != "" && p.SolutionMasterPage >= info.SolutionFirst {
 				item.Type = "puzzle"
-				item.Prompt = fmt.Sprintf("Exercise %s: find the best continuation.", p.Exercise)
+				item.Prompt = fmt.Sprintf("Exercise %s (%s): find the best continuation.", p.Diagram, p.Exercise)
 				item.SolutionPage = info.MainPages + p.SolutionMasterPage - info.SolutionFirst + 1
 				exercises++
 			}

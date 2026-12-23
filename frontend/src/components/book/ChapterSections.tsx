@@ -13,6 +13,7 @@ interface Props {
 
 export default function ChapterSections({ items, startIndex, activeItemId, completedItemIds, busy, onSelect }: Props) {
   const numbered = items.some((flat) => /^Exercise \d+/.test(flat.item.prompt))
+  const byDiagram = items.some((flat) => /^Exercise \d+-\d+ \(\d+\/\d+\)/.test(flat.item.prompt))
   let lessonCount = 0
   const completedCount = items.filter((flat) => completedItemIds.has(flat.item.id)).length
 
@@ -34,11 +35,12 @@ export default function ChapterSections({ items, startIndex, activeItemId, compl
           const completed = completedItemIds.has(flat.item.id)
           const exerciseMatch = /^Exercise (?:\d+-)?(\d+)/.exec(flat.item.prompt)
           if (!isPuzzle) lessonCount++
-          const label = numbered && isPuzzle && exerciseMatch ? Number(exerciseMatch[1]) : numbered && !isPuzzle ? lessonCount : index + 1
+          const diagram = byDiagram ? /^(?:Exercise|Diagram) (\d+-(\d+))/.exec(flat.item.prompt) : null
+          const label = diagram ? Number(diagram[2]) : byDiagram ? '–' : numbered && isPuzzle && exerciseMatch ? Number(exerciseMatch[1]) : numbered && !isPuzzle ? lessonCount : index + 1
           return (
             <button key={flat.item.id} onClick={() => onSelect(startIndex + index)} disabled={busy} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', padding: '8px 10px', marginBottom: 4, borderRadius: 7, border: 'none', background: active ? '#f2f8fd' : 'transparent', cursor: busy ? 'default' : 'pointer' }}>
               <span className="mono" style={{ flexShrink: 0, width: 20, height: 20, borderRadius: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: active ? '#fff' : isPuzzle ? '#8a5a1c' : '#2f6db0', background: active ? '#4a90d9' : isPuzzle ? '#fdf3e4' : '#ecf3fb' }}>{label}</span>
-              <span style={{ flex: 1, fontSize: 12, color: active ? '#2f6db0' : '#37352f', fontWeight: active ? 600 : 500 }}>{numbered && isPuzzle && exerciseMatch ? `Exercise ${label}` : isPuzzle ? 'Puzzle' : flat.item.type === 'drill' ? flat.item.prompt.replace('Drill ', '') : 'Lesson'}</span>
+              <span style={{ flex: 1, fontSize: 12, color: active ? '#2f6db0' : '#37352f', fontWeight: active ? 600 : 500 }}>{numbered && isPuzzle && exerciseMatch ? `Exercise ${diagram ? diagram[1] : label}` : isPuzzle ? 'Puzzle' : flat.item.type === 'drill' ? flat.item.prompt.replace('Drill ', '') : 'Lesson'}</span>
               {completed && <span aria-label="Completed" title="Completed" style={{ color: '#2f9e5b', fontSize: 16, fontWeight: 700 }}>✓</span>}
             </button>
           )
