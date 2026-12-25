@@ -3,6 +3,8 @@ const SIZE_HEADER = 'X-Pdf-Bytes'
 const SAVED_AT_HEADER = 'X-Pdf-Saved-At'
 export const MAX_AGE_MS = 24 * 60 * 60 * 1000
 export const REVALIDATE_TIMEOUT_MS = 6000
+export const MAX_ATTEMPTS = 20
+export const RETRY_DELAY_MS = 3000
 
 export type PdfLoader = (headers: Record<string, string>, signal: AbortSignal) => Promise<Response>
 
@@ -43,6 +45,17 @@ export async function pruneExpiredPdfs(): Promise<void> {
 }
 
 export async function fetchPdfWithCache(url: string, load: PdfLoader): Promise<Blob> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetchPdfOnce(url, load)
+    } catch (err) {
+      if (!(err instanceof TypeError) || attempt >= MAX_ATTEMPTS) throw err
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
+    }
+  }
+}
+
+async function fetchPdfOnce(url: string, load: PdfLoader): Promise<Blob> {
   const cache = await openCache()
   if (cache) await pruneExpired(cache)
   const saved = await cache?.match(url).catch(() => undefined)

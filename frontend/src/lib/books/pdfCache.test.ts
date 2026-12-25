@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MAX_AGE_MS, REVALIDATE_TIMEOUT_MS, clearPdfCache, fetchPdfWithCache, getPdfCacheUsage, pruneExpiredPdfs, type PdfLoader } from './pdfCache'
+import { MAX_AGE_MS, MAX_ATTEMPTS, RETRY_DELAY_MS, REVALIDATE_TIMEOUT_MS,clearPdfCache, fetchPdfWithCache, getPdfCacheUsage, pruneExpiredPdfs, type PdfLoader } from './pdfCache'
 
 const URL = 'https://api.test/book.pdf'
 
@@ -65,6 +65,28 @@ describe('fetchPdfWithCache', () => {
 
   it('throws when nothing is saved and the request fails', async () => {
     await expect(text(status(502))).rejects.toThrow('failed')
+  })
+
+  it('retries network errors when nothing is saved', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    let calls = 0
+    const load = vi.fn<PdfLoader>(async (headers, signal) => {
+      if (++calls < 3) throw new TypeError('Failed to fetch')
+      return pdf('late')(headers, signal)
+    })
+    const pending = fetchPdfWithCache(URL, load)
+    await vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 2)
+    expect(await (await pending).text()).toBe('late')
+    expect(load).toHaveBeenCalledTimes(3)
+  })
+
+  it('gives up after the last attempt', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    const load = vi.fn<PdfLoader>(async () => { throw new TypeError('Failed to fetch') })
+    const result = expect(fetchPdfWithCache(URL, load)).rejects.toThrow('Failed to fetch')
+    await vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * MAX_ATTEMPTS)
+    await result
+    expect(load).toHaveBeenCalledTimes(MAX_ATTEMPTS)
   })
 
   it('still loads PDFs without Cache Storage', async () => {
