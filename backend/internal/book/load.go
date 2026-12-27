@@ -111,3 +111,11 @@ func ChapterObjectKey(prefix string, b *Book, chapterID string) (string, bool) {
 	}
 	return "", false
 }
+
+func PageObjectKey(prefix string, b *Book, chapterID string, page int) (string, bool) {
+	chapterKey, ok := ChapterObjectKey(prefix, b, chapterID)
+	if !ok || page < 1 {
+		return "", false
+	}
+	return fmt.Sprintf("%s-page-%d.webp", strings.TrimSuffix(chapterKey, ".pdf"), page), true
+}

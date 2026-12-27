@@ -21,8 +21,12 @@ async function openCache(): Promise<Cache | null> {
   }
 }
 
+async function readBlob(response: Response): Promise<Blob> {
+  return new Blob([await response.arrayBuffer()], { type: response.headers.get('Content-Type') ?? 'application/pdf' })
+}
+
 async function store(cache: Cache, url: string, blob: Blob, etag: string): Promise<void> {
-  await cache.put(url, new Response(blob, { headers: { 'Content-Type': 'application/pdf', ETag: etag, [SIZE_HEADER]: String(blob.size), [SAVED_AT_HEADER]: String(Date.now()) } }))
+  await cache.put(url, new Response(blob, { headers: { 'Content-Type': blob.type || 'application/pdf', ETag: etag, [SIZE_HEADER]: String(blob.size), [SAVED_AT_HEADER]: String(Date.now()) } }))
 }
 
 function isExpired(response: Response): boolean {
@@ -68,24 +72,24 @@ async function fetchPdfOnce(url: string, load: PdfLoader): Promise<Blob> {
   try {
     res = await load(savedTag ? { 'If-None-Match': savedTag } : {}, controller.signal)
   } catch (err) {
-    if (cached) return cached.blob()
+    if (cached) return readBlob(cached)
     throw err
   } finally {
     clearTimeout(timer)
   }
 
-  if (res.status === 304 && cached) return cached.blob()
+  if (res.status === 304 && cached) return readBlob(cached)
   if (!res.ok) {
-    if (cached && res.status >= 500) return cached.blob()
+    if (cached && res.status >= 500) return readBlob(cached)
     if (res.status === 404) await cache?.delete(url).catch(() => false)
     throw new Error((await res.text()) || res.statusText)
   }
 
   let blob: Blob
   try {
-    blob = await res.blob()
+    blob = await readBlob(res)
   } catch (err) {
-    if (cached) return cached.blob()
+    if (cached) return readBlob(cached)
     throw err
   }
   if (cache) {

@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/chesslab/backend/internal/book"
 	"github.com/go-chi/chi/v5"
@@ -56,6 +57,29 @@ func (h *Handler) GetBookChapterPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.servePDF(w, r, objectKey, pdfMessages{filename: "chapter.pdf", notFound: "book chapter PDF not available", unavailable: "book chapter PDF temporarily unavailable"})
+}
+
+func (h *Handler) GetBookPageImage(w http.ResponseWriter, r *http.Request) {
+	b, ok := h.books.Get(chi.URLParam(r, "id"))
+	if !ok {
+		http.Error(w, "book not found", http.StatusNotFound)
+		return
+	}
+	page, err := strconv.Atoi(chi.URLParam(r, "page"))
+	if err != nil {
+		http.Error(w, "book page not found", http.StatusNotFound)
+		return
+	}
+	objectKey, ok := book.PageObjectKey(h.bookChapterPrefix, b, chi.URLParam(r, "chapterID"), page)
+	if !ok {
+		http.Error(w, "book page not found", http.StatusNotFound)
+		return
+	}
+	if h.bookSource == nil {
+		http.Error(w, "book storage is not configured", http.StatusServiceUnavailable)
+		return
+	}
+	h.servePDF(w, r, objectKey, pdfMessages{filename: "page.webp", contentType: "image/webp", notFound: "book page image not available", unavailable: "book page image temporarily unavailable"})
 }
 
 func toBookSummary(b *book.Book) BookSummaryJSON {

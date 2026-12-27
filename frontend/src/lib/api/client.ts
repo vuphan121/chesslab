@@ -274,6 +274,9 @@ function fetchPdf(url: string): Promise<Blob> {
 export const getBookChapterPDF = (id: string, chapterId: string): Promise<Blob> =>
   fetchPdf(`${API}/api/books/${encodeURIComponent(id)}/chapters/${encodeURIComponent(chapterId)}/source.pdf`)
 
+export const getBookPageImage = (id: string, chapterId: string, page: number): Promise<Blob> =>
+  fetchPdf(`${API}/api/books/${encodeURIComponent(id)}/chapters/${encodeURIComponent(chapterId)}/pages/${page}/image.webp`)
+
 export interface BookPdfSection {
   key: string
   title: string

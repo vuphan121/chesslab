@@ -3,6 +3,7 @@ package api
 import (
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 
@@ -11,6 +12,7 @@ import (
 
 type pdfMessages struct {
 	filename    string
+	contentType string
 	notFound    string
 	unavailable string
 }
@@ -48,10 +50,16 @@ func (h *Handler) servePDF(w http.ResponseWriter, r *http.Request, objectKey str
 	if etag != "" {
 		setPDFCacheHeaders(w, etag)
 	}
-	w.Header().Set("Content-Type", "application/pdf")
+	contentType := messages.contentType
+	if contentType == "" {
+		contentType = "application/pdf"
+	}
+	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("Content-Disposition", "inline; filename=\""+messages.filename+"\"")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	_, _ = io.Copy(w, f)
+	if n, err := io.Copy(w, f); err != nil {
+		log.Printf("serve %s: stopped after %d bytes: %v", objectKey, n, err)
+	}
 }
 
 func setPDFCacheHeaders(w http.ResponseWriter, etag string) {

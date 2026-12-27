@@ -12,6 +12,7 @@ import EvalBar from '@/components/analysis/EvalBar'
 import MaterialCorners, { MATERIAL_CORNERS_WIDTH } from '@/components/board/MaterialCorners'
 import ChapterSections from '@/components/book/ChapterSections'
 import BookPDFViewer from '@/components/book/BookPDFViewer'
+import BookPageImage from '@/components/book/BookPageImage'
 import { useBookDrill } from '@/hooks/useBookDrill'
 import { useBookStudySession } from '@/hooks/useBookStudySession'
 import { useViewportWidth, useViewportHeight, clamp } from '@/hooks/useViewportWidth'
@@ -98,6 +99,9 @@ export default function BookStudyPage() {
 
   const chapterItems = current ? flatItems.filter((f) => f.chapterId === current.chapterId) : []
   const pdfFollowsItem = chapterItems.some((f) => !!f.item.solutionPage)
+  const sourceChapterId = current ? current.item.sourceChapterId ?? current.chapterId : ''
+  const sourcePage = current ? (viewSolution && current.item.solutionPage ? current.item.solutionPage : sourcePageForItem(book?.id ?? '', current.item.id, current.item.sourcePage)) : undefined
+  const exercisePage = book?.author === 'Jacob Aagaard' && current?.item.type === 'puzzle' && !viewSolution ? sourcePage : undefined
   const chapterStartIndex = current ? flatItems.findIndex((f) => f.chapterId === current.chapterId) : 0
   const analysisMoves = arrowShapes(
     (analysis?.lines ?? []).map((line) => ({ uci: line.uciMoves?.[0], score: line.score, mate: line.mate })),
@@ -249,7 +253,11 @@ export default function BookStudyPage() {
           </section>
 
           {!(sidebarsHidden && !isNarrow) && <aside style={{ height: isNarrow ? 680 : frameHeight, minHeight: 0, order: isNarrow ? 3 : undefined }}>
-            <BookPDFViewer key={`${book.id}:${current.item.sourceChapterId ?? current.chapterId}`} bookId={book.id} chapterId={current.item.sourceChapterId ?? current.chapterId} navigationKey={pdfFollowsItem ? `${current.item.id}:${viewSolution ? 's' : 'e'}` : 'chapter'} sourcePage={viewSolution && current.item.solutionPage ? current.item.solutionPage : sourcePageForItem(book.id, current.item.id, current.item.sourcePage)} />
+            {exercisePage ? (
+              <BookPageImage key={`${book.id}:${sourceChapterId}:${exercisePage}`} bookId={book.id} chapterId={sourceChapterId} page={exercisePage} fallback={<BookPDFViewer key={`${book.id}:${sourceChapterId}`} bookId={book.id} chapterId={sourceChapterId} navigationKey={pdfFollowsItem ? `${current.item.id}:${viewSolution ? 's' : 'e'}` : 'chapter'} sourcePage={sourcePage} />} />
+            ) : (
+              <BookPDFViewer key={`${book.id}:${sourceChapterId}`} bookId={book.id} chapterId={sourceChapterId} navigationKey={pdfFollowsItem ? `${current.item.id}:${viewSolution ? 's' : 'e'}` : 'chapter'} sourcePage={sourcePage} />
+            )}
           </aside>}
         </div>
       </div>

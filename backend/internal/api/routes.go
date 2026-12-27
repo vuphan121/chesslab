@@ -47,6 +47,7 @@ func NewRouter(h *Handler) http.Handler {
 			r.Get("/", h.ListBooks)
 			r.Post("/reload", h.ReloadBooks)
 			r.Get("/{id}/chapters/{chapterID}/source.pdf", h.GetBookChapterPDF)
+			r.Get("/{id}/chapters/{chapterID}/pages/{page}/image.webp", h.GetBookPageImage)
 			r.Get("/{id}/sections", h.GetBookSections)
 			r.Get("/{id}/sections/{key}/source.pdf", h.GetBookSectionPDF)
 			r.Get("/{id}", h.GetBook)
