@@ -11,8 +11,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -67,18 +65,6 @@ func loadBook(ctx context.Context, id string) (*book.Book, error) {
 	return nil, fmt.Errorf("book %q not found", id)
 }
 
-func exercisePages(chapter book.Chapter) []int {
-	var pages []int
-	for _, item := range chapter.Items {
-		source := item.SourceChapterID == "" || item.SourceChapterID == chapter.ID
-		if item.Type == "puzzle" && source && item.SourcePage > 0 && !slices.Contains(pages, item.SourcePage) {
-			pages = append(pages, item.SourcePage)
-		}
-	}
-	slices.Sort(pages)
-	return pages
-}
-
 func upload(ctx context.Context, b2 *booksource.B2, key, contentType string, data []byte) {
 	for attempt := 1; ; attempt++ {
 		err := b2.Upload(ctx, key, contentType, bytes.NewReader(data), int64(len(data)))
@@ -93,13 +79,13 @@ func upload(ctx context.Context, b2 *booksource.B2, key, contentType string, dat
 }
 
 func main() {
-	apply := flag.Bool("apply", false, "upload the page images to B2 (otherwise render only)")
-	all := flag.Bool("all", false, "every page of every chapter, plus the page manifest (otherwise exercise pages only)")
+	apply := flag.Bool("apply", false, "upload the page PDFs to B2 (otherwise split and check only)")
 	chapters := flag.String("chapters", "", "directory with the local chapter-<n>.pdf files (required; nothing is downloaded)")
 	out := flag.String("out", "", "output directory (default ../tmp/book-pages/<book-id>)")
+	python := flag.String("python", "python", "Python with pymupdf, pypdfium2 and numpy installed")
 	flag.Parse()
 	if flag.NArg() != 1 || *chapters == "" {
-		log.Fatal("usage: go run ./cmd/uploadbookpages [-all] [-apply] -chapters <dir> <book-id>")
+		log.Fatal("usage: go run ./cmd/uploadbookpages [-apply] -chapters <dir> <book-id>")
 	}
 	id := flag.Arg(0)
 	if *out == "" {
@@ -124,44 +110,25 @@ func main() {
 
 	total, size := 0, 0
 	for _, chapter := range found.Chapters {
-		pages := exercisePages(chapter)
-		if !*all && len(pages) == 0 {
-			continue
-		}
 		stem := filepath.Join(*out, fmt.Sprintf("chapter-%d", chapter.Number))
 		source := filepath.Join(*chapters, fmt.Sprintf("chapter-%d.pdf", chapter.Number))
-		args := []string{filepath.Join("..", "tools", "book-board-parser", "render_book_pages.py"), source, stem}
-		if *all {
-			args = append(args, "all")
-		} else {
-			for _, page := range pages {
-				args = append(args, strconv.Itoa(page))
-			}
+		split := exec.CommandContext(ctx, *python, filepath.Join("..", "tools", "book-board-parser", "split_book_pages.py"), source, stem)
+		split.Stdout, split.Stderr = os.Stdout, os.Stderr
+		if err := split.Run(); err != nil {
+			log.Fatalf("split chapter %d: %v", chapter.Number, err)
 		}
-		render := exec.CommandContext(ctx, "python", args...)
-		render.Stdout, render.Stderr = os.Stdout, os.Stderr
-		if err := render.Run(); err != nil {
-			log.Fatalf("render chapter %d: %v", chapter.Number, err)
+		manifestData, err := os.ReadFile(stem + "-pages.json")
+		if err != nil {
+			log.Fatal(err)
 		}
-		manifest, manifestPath := struct {
+		var manifest struct {
 			Pages int `json:"pages"`
-		}{}, stem+"-pages.json"
-		var manifestData []byte
-		if *all {
-			manifestData, err = os.ReadFile(manifestPath)
-			if err != nil {
-				log.Fatal(err)
-			}
-			if err := json.Unmarshal(manifestData, &manifest); err != nil {
-				log.Fatal(err)
-			}
-			pages = pages[:0]
-			for page := 1; page <= manifest.Pages; page++ {
-				pages = append(pages, page)
-			}
 		}
-		for _, page := range pages {
-			data, err := os.ReadFile(fmt.Sprintf("%s-page-%d.webp", stem, page))
+		if err := json.Unmarshal(manifestData, &manifest); err != nil {
+			log.Fatal(err)
+		}
+		for page := 1; page <= manifest.Pages; page++ {
+			data, err := os.ReadFile(fmt.Sprintf("%s-page-%d.pdf", stem, page))
 			if err != nil {
 				log.Fatal(err)
 			}
@@ -170,21 +137,21 @@ func main() {
 				log.Fatalf("no object key for chapter %s page %d", chapter.ID, page)
 			}
 			if *apply {
-				upload(ctx, b2, objectKey, "image/webp", data)
+				upload(ctx, b2, objectKey, "application/pdf", data)
 			}
 			total++
 			size += len(data)
 		}
-		if *all && *apply {
+		if *apply {
 			objectKey, ok := book.PageManifestKey(prefix, found, chapter.ID)
 			if !ok {
 				log.Fatalf("no manifest key for chapter %s", chapter.ID)
 			}
 			upload(ctx, b2, objectKey, "application/json", manifestData)
 		}
-		log.Printf("chapter %d: %d pages", chapter.Number, len(pages))
+		log.Printf("chapter %d: %d pages", chapter.Number, manifest.Pages)
 	}
-	log.Printf("%s: %d page images, %d KB in %s", id, total, size/1024, *out)
+	log.Printf("%s: %d page PDFs, %d KB in %s", id, total, size/1024, *out)
 	if !*apply {
 		log.Print("not uploaded; re-run with -apply to upload to B2")
 	}

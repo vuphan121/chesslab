@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { getBookPageImage, getBookPageManifest, type BookPageManifest } from '@/lib/api/client'
+import PdfPageCanvas from './PdfPageCanvas'
+import { getBookPageManifest, type BookPageManifest } from '@/lib/api/client'
 
 const PAGE_GAP = 10
 const MAX_PAGE_WIDTH = 900
@@ -160,7 +161,7 @@ function Pages({ bookId, chapterId, title, startPage, targetKey, onPageChange, m
         <div style={{ width: pageWidth + 16, margin: '0 auto', padding: '0 8px', boxSizing: 'border-box' }}>
           {Array.from({ length: total }, (_, i) => (
             <div key={i} style={{ width: pageWidth, height: pageHeight, marginBottom: PAGE_GAP, background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.12)', overflow: 'hidden' }}>
-              {wanted.has(i + 1) && <PageImage bookId={bookId} chapterId={chapterId} page={i + 1} />}
+              {wanted.has(i + 1) && <ReaderPage bookId={bookId} chapterId={chapterId} page={i + 1} width={pageWidth} />}
             </div>
           ))}
         </div>
@@ -169,33 +170,17 @@ function Pages({ bookId, chapterId, title, startPage, targetKey, onPageChange, m
   )
 }
 
-function PageImage({ bookId, chapterId, page }: { bookId: string; chapterId: string; page: number }) {
-  const [url, setUrl] = useState<string | null>(null)
+function ReaderPage({ bookId, chapterId, page, width }: { bookId: string; chapterId: string; page: number; width: number }) {
   const [error, setError] = useState(false)
-  const [attempt, setAttempt] = useState(0)
 
-  useEffect(() => {
-    let active = true
-    let objectURL: string | null = null
-    getBookPageImage(bookId, chapterId, page)
-      .then((image) => {
-        if (!active) return
-        objectURL = URL.createObjectURL(image)
-        setUrl(objectURL)
-      })
-      .catch(() => { if (active) setError(true) })
-    return () => {
-      active = false
-      if (objectURL) URL.revokeObjectURL(objectURL)
-    }
-  }, [bookId, chapterId, page, attempt])
-
-  if (url) return <img src={url} alt={`Chapter page ${page}`} style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain' }} />
-  return (
-    <div style={{ ...messageStyle, height: '100%' }}>
-      {error ? <button type="button" style={buttonStyle} onClick={() => { setError(false); setAttempt((n) => n + 1) }}>Retry page {page}</button> : `Loading page ${page}…`}
-    </div>
-  )
+  if (error) {
+    return (
+      <div style={{ ...messageStyle, height: '100%' }}>
+        <button type="button" style={buttonStyle} onClick={() => setError(false)}>Retry page {page}</button>
+      </div>
+    )
+  }
+  return <PdfPageCanvas bookId={bookId} chapterId={chapterId} page={page} width={width} onError={() => setError(true)} />
 }
 
 const messageStyle: React.CSSProperties = {

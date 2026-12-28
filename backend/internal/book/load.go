@@ -117,7 +117,7 @@ func PageObjectKey(prefix string, b *Book, chapterID string, page int) (string, 
 	if !ok || page < 1 {
 		return "", false
 	}
-	return fmt.Sprintf("%s-page-%d.webp", strings.TrimSuffix(chapterKey, ".pdf"), page), true
+	return fmt.Sprintf("%s-page-%d.pdf", strings.TrimSuffix(chapterKey, ".pdf"), page), true
 }
 
 func PageManifestKey(prefix string, b *Book, chapterID string) (string, bool) {
@@ -125,5 +125,5 @@ func PageManifestKey(prefix string, b *Book, chapterID string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	return strings.TrimSuffix(chapterKey, ".pdf") + "-pages.json", true
+	return strings.TrimSuffix(chapterKey, ".pdf") + "-page-pdfs.json", true
 }

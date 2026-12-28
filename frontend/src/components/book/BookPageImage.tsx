@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
-import { getBookPageImage } from '@/lib/api/client'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import PdfPageCanvas from './PdfPageCanvas'
+import { getBookPageManifest } from '@/lib/api/client'
 
 interface Props {
   bookId: string
@@ -10,43 +11,90 @@ interface Props {
   fallback: ReactNode
 }
 
-export default function BookPageImage({ bookId, chapterId, page, fallback }: Props) {
-  const [url, setUrl] = useState<string | null>(null)
+export default function BookPageImage({ bookId, chapterId, page: exercisePage, fallback }: Props) {
+  const [page, setPage] = useState(exercisePage)
+  const [draft, setDraft] = useState(String(exercisePage))
+  const [total, setTotal] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
+  const [width, setWidth] = useState(0)
+  const scroller = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let active = true
-    let objectURL: string | null = null
-    getBookPageImage(bookId, chapterId, page)
-      .then((image) => {
-        if (!active) return
-        objectURL = URL.createObjectURL(image)
-        setUrl(objectURL)
-      })
-      .catch(() => {
-        if (active) setFailed(true)
-      })
-    return () => {
-      active = false
-      if (objectURL) URL.revokeObjectURL(objectURL)
-    }
-  }, [bookId, chapterId, page])
+    getBookPageManifest(bookId, chapterId)
+      .then((manifest) => { if (active) setTotal(manifest.pages) })
+      .catch(() => { if (active) setFailed(true) })
+    return () => { active = false }
+  }, [bookId, chapterId])
+
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const measure = () => setWidth(el.clientWidth)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [failed])
+
+  const show = (n: number) => {
+    const target = Math.min(total ?? n, Math.max(1, n))
+    setPage(target)
+    setDraft(String(target))
+    if (scroller.current) scroller.current.scrollTop = 0
+  }
+
+  const submitDraft = () => {
+    const parsed = Number.parseInt(draft, 10)
+    if (Number.isFinite(parsed) && parsed !== page) show(parsed)
+    else setDraft(String(page))
+  }
 
   if (failed) return fallback
 
   return (
     <section style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', background: '#fff', borderRadius: 11, boxShadow: '0 1px 3px rgba(0,0,0,0.06), inset 0 0 0 1px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
-      <div style={{ padding: '12px 14px', borderBottom: '1px solid #efeee9' }}>
-        <div className="lbl" style={{ color: '#b4b1a8' }}>Exercise page</div>
-        <div style={{ fontSize: 11, color: '#8b887f', marginTop: 3 }}>Page {page} of the chapter</div>
-      </div>
-      {url ? (
-        <div style={{ flex: 1, minHeight: 0, overflow: 'auto', WebkitOverflowScrolling: 'touch' }}>
-          <img src={url} alt={`Chapter page ${page}`} style={{ display: 'block', width: '100%', height: 'auto' }} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '8px 14px', borderBottom: '1px solid #efeee9' }}>
+        <div style={{ flex: 1, minWidth: 90 }}>
+          <div className="lbl" style={{ color: '#b4b1a8' }}>Chapter page</div>
+          {page !== exercisePage && (
+            <button type="button" onClick={() => show(exercisePage)} style={linkStyle}>Back to exercise page</button>
+          )}
         </div>
-      ) : (
-        <div style={{ flex: 1, minHeight: 0, display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center', color: '#7a776f', fontSize: 13 }}>Loading this page…</div>
-      )}
+        <button type="button" style={buttonStyle} disabled={page <= 1} onClick={() => show(page - 1)} aria-label="Previous page">‹</button>
+        <form onSubmit={(event) => { event.preventDefault(); submitDraft() }} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          <input value={draft} inputMode="numeric" aria-label="Page number" onChange={(event) => setDraft(event.target.value)} onBlur={submitDraft} style={{ width: 48, padding: '4px 5px', border: '1px solid #dedbd3', borderRadius: 5, fontSize: 13, textAlign: 'center' }} />
+          <span style={{ fontSize: 12, color: '#77746c' }}>/ {total ?? '…'}</span>
+        </form>
+        <button type="button" style={buttonStyle} disabled={total === null || page >= total} onClick={() => show(page + 1)} aria-label="Next page">›</button>
+      </div>
+      <div ref={scroller} style={{ flex: 1, minHeight: 0, overflow: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <PdfPageCanvas key={page} bookId={bookId} chapterId={chapterId} page={page} width={width} onError={() => setFailed(true)} />
+      </div>
     </section>
   )
+}
+
+const buttonStyle: React.CSSProperties = {
+  border: '1px solid #d7e7f6',
+  background: '#f2f8fd',
+  borderRadius: 6,
+  color: '#2f6db0',
+  fontSize: 15,
+  fontWeight: 600,
+  minWidth: 32,
+  height: 30,
+  cursor: 'pointer',
+}
+
+const linkStyle: React.CSSProperties = {
+  display: 'block',
+  marginTop: 3,
+  padding: 0,
+  border: 'none',
+  background: 'none',
+  color: '#2f6db0',
+  font: 'inherit',
+  fontSize: 11,
+  cursor: 'pointer',
 }

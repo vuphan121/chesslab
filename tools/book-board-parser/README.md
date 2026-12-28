@@ -92,3 +92,12 @@ go run ./cmd/importparsedboards --apply
 `parse_aagaard.py`, `solutions_aagaard.py`, `build_aagaard.py` and `split_aagaard.py`
 cover these two books. Commands and results are in
 [../../docs/study-from-book/data-format.md](../../docs/study-from-book/data-format.md).
+
+## OCR model to try later
+
+[tuliovianna/chess-book-ocr](https://huggingface.co/tuliovianna/chess-book-ocr) (Apache 2.0, not tried yet; details from its model card, read 2026-12-28).
+
+- Reads printed English chess notation, including piece figurines and evaluation signs, and 8x8 diagrams into FEN. No handwriting.
+- ONNX, run locally with `pip install onnxruntime numpy pillow`. It takes cut-out text lines and board squares, so finding them on the page is up to our code (the separate `chess-pdf-pgn` project does the whole pipeline).
+- Claimed: 99.81-99.99% of characters correct on four line sets; 98.2% of 4,452 diagrams gave a plausible position (no hand-checked truth).
+- Stated limits: English only, unreliable spacing next to figurines, unusual fonts, black-filled squares, photographed diagrams.

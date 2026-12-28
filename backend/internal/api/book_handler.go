@@ -59,7 +59,7 @@ func (h *Handler) GetBookChapterPDF(w http.ResponseWriter, r *http.Request) {
 	h.servePDF(w, r, objectKey, pdfMessages{filename: "chapter.pdf", notFound: "book chapter PDF not available", unavailable: "book chapter PDF temporarily unavailable"})
 }
 
-func (h *Handler) GetBookPageImage(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) GetBookPagePDF(w http.ResponseWriter, r *http.Request) {
 	b, ok := h.books.Get(chi.URLParam(r, "id"))
 	if !ok {
 		http.Error(w, "book not found", http.StatusNotFound)
@@ -79,7 +79,7 @@ func (h *Handler) GetBookPageImage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "book storage is not configured", http.StatusServiceUnavailable)
 		return
 	}
-	h.servePDF(w, r, objectKey, pdfMessages{filename: "page.webp", contentType: "image/webp", unversioned: true, notFound: "book page image not available", unavailable: "book page image temporarily unavailable"})
+	h.servePDF(w, r, objectKey, pdfMessages{filename: "page.pdf", unversioned: true, notFound: "book page not available", unavailable: "book page temporarily unavailable"})
 }
 
 func (h *Handler) GetBookPageManifest(w http.ResponseWriter, r *http.Request) {

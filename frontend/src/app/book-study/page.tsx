@@ -254,19 +254,23 @@ export default function BookStudyPage() {
           </section>
 
           {!(sidebarsHidden && !isNarrow) && <aside style={{ height: isNarrow ? 680 : frameHeight, minHeight: 0, order: isNarrow ? 3 : undefined }}>
-            <BookPageReader
-              key={`${book.id}:${sourceChapterId}`}
-              bookId={book.id}
-              chapterId={sourceChapterId}
-              title="Chapter source"
-              startPage={sourcePage ?? 1}
-              targetKey={pdfFollowsItem ? `${current.item.id}:${viewSolution ? 's' : 'e'}` : 'chapter'}
-              fallback={exercisePage ? (
-                <BookPageImage key={`${book.id}:${sourceChapterId}:${exercisePage}`} bookId={book.id} chapterId={sourceChapterId} page={exercisePage} fallback={<BookPDFViewer key={`${book.id}:${sourceChapterId}`} bookId={book.id} chapterId={sourceChapterId} navigationKey={pdfFollowsItem ? `${current.item.id}:${viewSolution ? 's' : 'e'}` : 'chapter'} sourcePage={sourcePage} />} />
-              ) : (
-                <BookPDFViewer key={`${book.id}:${sourceChapterId}`} bookId={book.id} chapterId={sourceChapterId} navigationKey={pdfFollowsItem ? `${current.item.id}:${viewSolution ? 's' : 'e'}` : 'chapter'} sourcePage={sourcePage} />
-              )}
-            />
+            {(() => {
+              const followKey = pdfFollowsItem ? `${current.item.id}:${viewSolution ? 's' : 'e'}` : 'chapter'
+              const reader = (
+                <BookPageReader
+                  key={`${book.id}:${sourceChapterId}`}
+                  bookId={book.id}
+                  chapterId={sourceChapterId}
+                  title="Chapter source"
+                  startPage={sourcePage ?? 1}
+                  targetKey={followKey}
+                  fallback={<BookPDFViewer key={`${book.id}:${sourceChapterId}`} bookId={book.id} chapterId={sourceChapterId} navigationKey={followKey} sourcePage={sourcePage} />}
+                />
+              )
+              return exercisePage ? (
+                <BookPageImage key={`${book.id}:${sourceChapterId}:${current.item.id}:${exercisePage}`} bookId={book.id} chapterId={sourceChapterId} page={exercisePage} fallback={reader} />
+              ) : reader
+            })()}
           </aside>}
         </div>
       </div>

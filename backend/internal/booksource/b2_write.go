@@ -39,6 +39,12 @@ func (b *B2) bucketID(ctx context.Context, auth authorizeResponse) (string, erro
 	if id := auth.APIInfo.StorageAPI.BucketID; id != "" {
 		return id, nil
 	}
+	b.mu.Lock()
+	known := b.knownBucketID
+	b.mu.Unlock()
+	if known != "" {
+		return known, nil
+	}
 	var out struct {
 		Buckets []struct {
 			BucketID string `json:"bucketId"`
@@ -51,6 +57,9 @@ func (b *B2) bucketID(ctx context.Context, auth authorizeResponse) (string, erro
 	if len(out.Buckets) == 0 {
 		return "", fmt.Errorf("B2 bucket %q not found", b.bucket)
 	}
+	b.mu.Lock()
+	b.knownBucketID = out.Buckets[0].BucketID
+	b.mu.Unlock()
 	return out.Buckets[0].BucketID, nil
 }
 

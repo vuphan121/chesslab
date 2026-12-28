@@ -45,9 +45,10 @@ type B2 struct {
 	httpClient     *http.Client
 	authorizeURL   string
 
-	mu       sync.Mutex
-	cached   *authorizeResponse
-	cachedAt time.Time
+	mu            sync.Mutex
+	cached        *authorizeResponse
+	cachedAt      time.Time
+	knownBucketID string
 }
 
 func NewB2FromEnv() (*B2, error) {
