@@ -13,6 +13,7 @@ import MaterialCorners, { MATERIAL_CORNERS_WIDTH } from '@/components/board/Mate
 import ChapterSections from '@/components/book/ChapterSections'
 import BookPDFViewer from '@/components/book/BookPDFViewer'
 import BookPageImage from '@/components/book/BookPageImage'
+import BookPageReader from '@/components/book/BookPageReader'
 import { useBookDrill } from '@/hooks/useBookDrill'
 import { useBookStudySession } from '@/hooks/useBookStudySession'
 import { useViewportWidth, useViewportHeight, clamp } from '@/hooks/useViewportWidth'
@@ -253,11 +254,19 @@ export default function BookStudyPage() {
           </section>
 
           {!(sidebarsHidden && !isNarrow) && <aside style={{ height: isNarrow ? 680 : frameHeight, minHeight: 0, order: isNarrow ? 3 : undefined }}>
-            {exercisePage ? (
-              <BookPageImage key={`${book.id}:${sourceChapterId}:${exercisePage}`} bookId={book.id} chapterId={sourceChapterId} page={exercisePage} fallback={<BookPDFViewer key={`${book.id}:${sourceChapterId}`} bookId={book.id} chapterId={sourceChapterId} navigationKey={pdfFollowsItem ? `${current.item.id}:${viewSolution ? 's' : 'e'}` : 'chapter'} sourcePage={sourcePage} />} />
-            ) : (
-              <BookPDFViewer key={`${book.id}:${sourceChapterId}`} bookId={book.id} chapterId={sourceChapterId} navigationKey={pdfFollowsItem ? `${current.item.id}:${viewSolution ? 's' : 'e'}` : 'chapter'} sourcePage={sourcePage} />
-            )}
+            <BookPageReader
+              key={`${book.id}:${sourceChapterId}`}
+              bookId={book.id}
+              chapterId={sourceChapterId}
+              title="Chapter source"
+              startPage={sourcePage ?? 1}
+              targetKey={pdfFollowsItem ? `${current.item.id}:${viewSolution ? 's' : 'e'}` : 'chapter'}
+              fallback={exercisePage ? (
+                <BookPageImage key={`${book.id}:${sourceChapterId}:${exercisePage}`} bookId={book.id} chapterId={sourceChapterId} page={exercisePage} fallback={<BookPDFViewer key={`${book.id}:${sourceChapterId}`} bookId={book.id} chapterId={sourceChapterId} navigationKey={pdfFollowsItem ? `${current.item.id}:${viewSolution ? 's' : 'e'}` : 'chapter'} sourcePage={sourcePage} />} />
+              ) : (
+                <BookPDFViewer key={`${book.id}:${sourceChapterId}`} bookId={book.id} chapterId={sourceChapterId} navigationKey={pdfFollowsItem ? `${current.item.id}:${viewSolution ? 's' : 'e'}` : 'chapter'} sourcePage={sourcePage} />
+              )}
+            />
           </aside>}
         </div>
       </div>

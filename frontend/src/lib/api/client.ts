@@ -263,19 +263,31 @@ export const reloadBooks = (): Promise<{ books: number }> => request('/api/books
 
 export const getBook = (id: string): Promise<Book> => request(`/api/books/${id}`)
 
-function fetchPdf(url: string): Promise<Blob> {
+function fetchPdf(url: string, immutable = false): Promise<Blob> {
   return fetchPdfWithCache(url, async (headers, signal) => {
     const res = await apiFetch(url, { headers: { ...authHeader(), ...headers }, cache: 'no-store', signal })
     if (res.status === 401) clearToken()
     return res
-  })
+  }, immutable)
 }
 
 export const getBookChapterPDF = (id: string, chapterId: string): Promise<Blob> =>
   fetchPdf(`${API}/api/books/${encodeURIComponent(id)}/chapters/${encodeURIComponent(chapterId)}/source.pdf`)
 
 export const getBookPageImage = (id: string, chapterId: string, page: number): Promise<Blob> =>
-  fetchPdf(`${API}/api/books/${encodeURIComponent(id)}/chapters/${encodeURIComponent(chapterId)}/pages/${page}/image.webp`)
+  fetchPdf(`${API}/api/books/${encodeURIComponent(id)}/chapters/${encodeURIComponent(chapterId)}/pages/${page}/image.webp`, true)
+
+export interface BookPageManifest {
+  pages: number
+  aspect: number
+}
+
+export const getBookPageManifest = async (id: string, chapterId: string): Promise<BookPageManifest> => {
+  const file = await fetchPdf(`${API}/api/books/${encodeURIComponent(id)}/chapters/${encodeURIComponent(chapterId)}/pages.json`)
+  const manifest = JSON.parse(await file.text()) as BookPageManifest
+  if (!(manifest.pages > 0 && manifest.aspect > 0)) throw new Error('Invalid page list.')
+  return manifest
+}
 
 export interface BookPdfSection {
   key: string

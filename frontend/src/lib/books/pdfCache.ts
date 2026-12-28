@@ -48,10 +48,10 @@ export async function pruneExpiredPdfs(): Promise<void> {
   if (cache) await pruneExpired(cache)
 }
 
-export async function fetchPdfWithCache(url: string, load: PdfLoader): Promise<Blob> {
+export async function fetchPdfWithCache(url: string, load: PdfLoader, immutable = false): Promise<Blob> {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await fetchPdfOnce(url, load)
+      return await fetchPdfOnce(url, load, immutable)
     } catch (err) {
       if (!(err instanceof TypeError) || attempt >= MAX_ATTEMPTS) throw err
       await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
@@ -59,11 +59,12 @@ export async function fetchPdfWithCache(url: string, load: PdfLoader): Promise<B
   }
 }
 
-async function fetchPdfOnce(url: string, load: PdfLoader): Promise<Blob> {
+async function fetchPdfOnce(url: string, load: PdfLoader, immutable: boolean): Promise<Blob> {
   const cache = await openCache()
-  if (cache) await pruneExpired(cache)
+  if (cache && !immutable) await pruneExpired(cache)
   const saved = await cache?.match(url).catch(() => undefined)
   const cached = saved && !isExpired(saved) ? saved : undefined
+  if (cached && immutable) return readBlob(cached)
   const savedTag = cached?.headers.get('ETag')
   const controller = new AbortController()
   const timer = cached ? setTimeout(() => controller.abort(), REVALIDATE_TIMEOUT_MS) : undefined
@@ -96,7 +97,7 @@ async function fetchPdfOnce(url: string, load: PdfLoader): Promise<Blob> {
     const etag = res.headers.get('ETag')
     try {
       await cache.delete(url)
-      if (etag) await store(cache, url, blob, etag)
+      if (etag || immutable) await store(cache, url, blob, etag ?? '')
     } catch {}
   }
   return blob

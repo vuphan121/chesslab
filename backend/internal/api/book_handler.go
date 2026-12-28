@@ -79,7 +79,25 @@ func (h *Handler) GetBookPageImage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "book storage is not configured", http.StatusServiceUnavailable)
 		return
 	}
-	h.servePDF(w, r, objectKey, pdfMessages{filename: "page.webp", contentType: "image/webp", notFound: "book page image not available", unavailable: "book page image temporarily unavailable"})
+	h.servePDF(w, r, objectKey, pdfMessages{filename: "page.webp", contentType: "image/webp", unversioned: true, notFound: "book page image not available", unavailable: "book page image temporarily unavailable"})
+}
+
+func (h *Handler) GetBookPageManifest(w http.ResponseWriter, r *http.Request) {
+	b, ok := h.books.Get(chi.URLParam(r, "id"))
+	if !ok {
+		http.Error(w, "book not found", http.StatusNotFound)
+		return
+	}
+	objectKey, ok := book.PageManifestKey(h.bookChapterPrefix, b, chi.URLParam(r, "chapterID"))
+	if !ok {
+		http.Error(w, "book chapter not found", http.StatusNotFound)
+		return
+	}
+	if h.bookSource == nil {
+		http.Error(w, "book storage is not configured", http.StatusServiceUnavailable)
+		return
+	}
+	h.servePDF(w, r, objectKey, pdfMessages{filename: "pages.json", contentType: "application/json", notFound: "book pages not available", unavailable: "book pages temporarily unavailable"})
 }
 
 func toBookSummary(b *book.Book) BookSummaryJSON {

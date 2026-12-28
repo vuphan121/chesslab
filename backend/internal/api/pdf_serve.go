@@ -13,6 +13,7 @@ import (
 type pdfMessages struct {
 	filename    string
 	contentType string
+	unversioned bool
 	notFound    string
 	unavailable string
 }
@@ -26,7 +27,7 @@ func (h *Handler) servePDF(w http.ResponseWriter, r *http.Request, objectKey str
 		http.Error(w, messages.unavailable, http.StatusBadGateway)
 	}
 	etag := ""
-	if versioner, ok := h.bookSource.(booksource.Versioner); ok {
+	if versioner, ok := h.bookSource.(booksource.Versioner); ok && !messages.unversioned {
 		version, err := versioner.Version(r.Context(), objectKey)
 		if err != nil {
 			fail(err)

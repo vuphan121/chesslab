@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import PdfViewer from './PdfReader'
+import BookPageReader from './BookPageReader'
 import PdfSideBoard from './PdfSideBoard'
 import { getBookChapterPDF, getBookSectionPDF, getBookSections, listBooks } from '@/lib/api/client'
 import { getLastPdfChapter, getLastPdfPage, getSavedPdfContents, savePdfContents, saveLastPdfChapter, saveLastPdfPage } from '@/lib/books/pdfPosition'
@@ -105,10 +106,18 @@ export default function ChapterPdfReader({ bookId }: { bookId: string }) {
 
 function EntryDocument({ bookId, entry, title }: { bookId: string; entry: PdfEntry; title: string }) {
   const { id, kind, sourceId } = entry
-  const [data, setData] = useState<ArrayBuffer | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [startPage] = useState(() => getLastPdfPage(bookId, id))
   const savePage = useCallback((page: number) => saveLastPdfPage(bookId, id, page), [bookId, id])
+  const pdf = <EntryPdf bookId={bookId} entry={entry} title={title} startPage={startPage} onPageChange={savePage} />
+
+  if (kind !== 'chapter') return pdf
+  return <BookPageReader bookId={bookId} chapterId={sourceId} title={title} startPage={startPage} targetKey={id} onPageChange={savePage} fallback={pdf} />
+}
+
+function EntryPdf({ bookId, entry, title, startPage, onPageChange }: { bookId: string; entry: PdfEntry; title: string; startPage: number; onPageChange: (page: number) => void }) {
+  const { id, kind, sourceId } = entry
+  const [data, setData] = useState<ArrayBuffer | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -120,7 +129,7 @@ function EntryDocument({ bookId, entry, title }: { bookId: string; entry: PdfEnt
     return () => { active = false }
   }, [bookId, kind, sourceId])
 
-  return <PdfViewer data={data} error={error} title={title} startPage={startPage} targetKey={id} onPageChange={savePage} />
+  return <PdfViewer data={data} error={error} title={title} startPage={startPage} targetKey={id} onPageChange={onPageChange} />
 }
 
 const messageStyle: React.CSSProperties = {
