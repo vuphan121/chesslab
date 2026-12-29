@@ -99,7 +99,7 @@ export default function BookStudyPage() {
   const frameHeight = Math.max(720, boardSize + 370)
 
   const chapterItems = current ? flatItems.filter((f) => f.chapterId === current.chapterId) : []
-  const pdfFollowsItem = chapterItems.some((f) => !!f.item.solutionPage)
+  const pdfFollowsItem = book?.id === 'chess-structures' || chapterItems.some((f) => !!f.item.solutionPage)
   const sourceChapterId = current ? current.item.sourceChapterId ?? current.chapterId : ''
   const sourcePage = current ? (viewSolution && current.item.solutionPage ? current.item.solutionPage : sourcePageForItem(book?.id ?? '', current.item.id, current.item.sourcePage)) : undefined
   const exercisePage = book?.author === 'Jacob Aagaard' && current?.item.type === 'puzzle' ? sourcePage : undefined
