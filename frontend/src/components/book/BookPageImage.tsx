@@ -4,6 +4,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import PdfPageCanvas from './PdfPageCanvas'
 import { getBookPageManifest } from '@/lib/api/client'
 
+const MIN_ZOOM = 1
+const MAX_ZOOM = 3
+const ZOOM_STEP = 0.25
+
 interface Props {
   bookId: string
   chapterId: string
@@ -18,6 +22,7 @@ export default function BookPageImage({ bookId, chapterId, page: exercisePage, h
   const [total, setTotal] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
   const [width, setWidth] = useState(0)
+  const [zoom, setZoom] = useState(1)
   const scroller = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -68,9 +73,13 @@ export default function BookPageImage({ bookId, chapterId, page: exercisePage, h
           <span style={{ fontSize: 12, color: '#77746c' }}>/ {total ?? '…'}</span>
         </form>
         <button type="button" style={buttonStyle} disabled={total === null || page >= total} onClick={() => show(page + 1)} aria-label="Next page">›</button>
+        <button type="button" style={buttonStyle} disabled={zoom <= MIN_ZOOM} onClick={() => setZoom((z) => Math.max(MIN_ZOOM, z - ZOOM_STEP))} aria-label="Zoom out">−</button>
+        <button type="button" style={buttonStyle} disabled={zoom >= MAX_ZOOM} onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + ZOOM_STEP))} aria-label="Zoom in">+</button>
       </div>
       <div ref={scroller} style={{ flex: 1, minHeight: 0, overflow: 'auto', WebkitOverflowScrolling: 'touch' }}>
-        <PdfPageCanvas key={page} bookId={bookId} chapterId={chapterId} page={page} width={width} onError={() => setFailed(true)} />
+        <div style={{ width: `${zoom * 100}%` }}>
+          <PdfPageCanvas key={page} bookId={bookId} chapterId={chapterId} page={page} width={width * zoom} onError={() => setFailed(true)} />
+        </div>
       </div>
     </section>
   )
