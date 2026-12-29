@@ -222,7 +222,7 @@ export default function BookStudyPage() {
               </div>
             )}
             {!isDrill && <div style={{ width: boardSize }}>
-              {current.item.line && (current.item.type !== 'puzzle' || solutionShown) ? (
+              {!standardStartBook && current.item.line && (current.item.type !== 'puzzle' || solutionShown) ? (
                 <BookLineView moveTree={boardState.moveTree} notes={lineNotes} currentNodeId={boardState.currentNodeId} busy={busy} onGoto={goToMove} />
               ) : (
               standardStartBook ? (

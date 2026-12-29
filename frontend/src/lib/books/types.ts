@@ -6,6 +6,7 @@ export interface LineNode {
   before?: string
   after?: string
   children?: LineNode[]
+  fromStart?: boolean
 }
 
 export interface LineNote {

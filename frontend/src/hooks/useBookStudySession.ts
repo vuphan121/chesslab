@@ -6,6 +6,7 @@ import type { GameState, FenEval, SavedLine, SavedLineMove } from '@/lib/api/cli
 import type { BoardState, Color, MoveNode, PieceType, Square } from '@/lib/chess/types'
 import { activeLine, flatten } from '@/lib/chess/moveTree'
 import { LocalGame, START_FEN } from '@/lib/chess/localGame'
+import { lineFrom } from '@/lib/books/lines'
 import { playMoveSound } from '@/lib/sound'
 import { useEngineAnalysis } from '@/hooks/useEngineAnalysis'
 import { autoAnalysisSettings, useEngineSettings } from '@/lib/engine/settings'
@@ -239,8 +240,10 @@ export function useBookStudySession() {
     let gs = await apiSetPosition(gid, standard ? START_FEN : fenForItem(item))
     if (reqId !== itemReqId.current) return false
     setSolutionShown(false)
-    if (!standard && item.line && item.type !== 'puzzle' && !flippedTurnRef.current.has(item.id)) {
-      setLineNotes(bookGame.loadLine(item.line))
+    const usable = item.line && item.type !== 'puzzle' && !flippedTurnRef.current.has(item.id)
+    const line = !usable ? null : item.line!.fromStart ? (standard ? item.line! : lineFrom(item.line!, item.fen)) : standard ? null : item.line!
+    if (line) {
+      setLineNotes(bookGame.loadLine(line))
       gs = bookGame.snapshot()
     } else {
       setLineNotes({})
