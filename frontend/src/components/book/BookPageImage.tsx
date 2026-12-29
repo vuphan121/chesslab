@@ -8,10 +8,11 @@ interface Props {
   bookId: string
   chapterId: string
   page: number
+  homeLabel: string
   fallback: ReactNode
 }
 
-export default function BookPageImage({ bookId, chapterId, page: exercisePage, fallback }: Props) {
+export default function BookPageImage({ bookId, chapterId, page: exercisePage, homeLabel, fallback }: Props) {
   const [page, setPage] = useState(exercisePage)
   const [draft, setDraft] = useState(String(exercisePage))
   const [total, setTotal] = useState<number | null>(null)
@@ -58,7 +59,7 @@ export default function BookPageImage({ bookId, chapterId, page: exercisePage, f
         <div style={{ flex: 1, minWidth: 90 }}>
           <div className="lbl" style={{ color: '#b4b1a8' }}>Chapter page</div>
           {page !== exercisePage && (
-            <button type="button" onClick={() => show(exercisePage)} style={linkStyle}>Back to exercise page</button>
+            <button type="button" onClick={() => show(exercisePage)} style={linkStyle}>{homeLabel}</button>
           )}
         </div>
         <button type="button" style={buttonStyle} disabled={page <= 1} onClick={() => show(page - 1)} aria-label="Previous page">‹</button>

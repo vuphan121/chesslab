@@ -102,7 +102,7 @@ export default function BookStudyPage() {
   const pdfFollowsItem = chapterItems.some((f) => !!f.item.solutionPage)
   const sourceChapterId = current ? current.item.sourceChapterId ?? current.chapterId : ''
   const sourcePage = current ? (viewSolution && current.item.solutionPage ? current.item.solutionPage : sourcePageForItem(book?.id ?? '', current.item.id, current.item.sourcePage)) : undefined
-  const exercisePage = book?.author === 'Jacob Aagaard' && current?.item.type === 'puzzle' && !viewSolution ? sourcePage : undefined
+  const exercisePage = book?.author === 'Jacob Aagaard' && current?.item.type === 'puzzle' ? sourcePage : undefined
   const chapterStartIndex = current ? flatItems.findIndex((f) => f.chapterId === current.chapterId) : 0
   const analysisMoves = arrowShapes(
     (analysis?.lines ?? []).map((line) => ({ uci: line.uciMoves?.[0], score: line.score, mate: line.mate })),
@@ -268,7 +268,7 @@ export default function BookStudyPage() {
                 />
               )
               return exercisePage ? (
-                <BookPageImage key={`${book.id}:${sourceChapterId}:${current.item.id}:${exercisePage}`} bookId={book.id} chapterId={sourceChapterId} page={exercisePage} fallback={reader} />
+                <BookPageImage key={`${book.id}:${sourceChapterId}:${current.item.id}:${exercisePage}`} bookId={book.id} chapterId={sourceChapterId} page={exercisePage} homeLabel={viewSolution ? 'Back to solution page' : 'Back to exercise page'} fallback={reader} />
               ) : reader
             })()}
           </aside>}
