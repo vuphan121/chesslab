@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Turn every exercise set in the imported Positional Play book into exercises.
+"""Turn every exercise set in an imported Aagaard book into exercises.
 
 Reads the book JSON as stored (item ids are kept, so progress survives), the cached board records and
-page images from parse_positional_play.py, and the source PDF. For each exercise set it reads the
-side to move from the printed triangle beside the diagram, finds the page of each numbered solution
-heading by OCR, drops the diagrams printed in the solutions, and puts the exercises last in their
-chapter. Writes the new book JSON; nothing is uploaded.
+page images from the book's parser, and the source PDF. For each exercise set it reads the side to
+move from the printed triangle beside the diagram, finds the page of each numbered solution heading
+by OCR, drops the diagrams printed in the solutions, and puts the exercises last in their chapter.
+Writes the new book JSON; nothing is uploaded. Save it with backend/cmd/savebook.
 
-    python tools/book-board-parser/restructure_positional_play.py live.json source.pdf out.json
+    python tools/book-board-parser/restructure_exercises.py live.json source.pdf out.json
 """
 
 from __future__ import annotations
@@ -23,15 +23,29 @@ import numpy as np
 import pypdfium2 as pdfium
 from rapidocr_onnxruntime import RapidOCR
 
-ROOT = Path("tmp/positional-play")
+def exercise_set(folder: int, start: int, exercises: tuple[int, int], solutions: tuple[int, int], count: int, numbered: bool = True) -> dict:
+    return {"folder": folder, "start": start, "exercises": list(range(exercises[0], exercises[1] + 1)),
+            "solutions": solutions, "count": count, "numbered": numbered}
 
-SETS = {
-    "pp-ch1": {"folder": 0, "start": 12, "exercises": [15], "solutions": (16, 21), "count": 5, "numbered": False},
-    "pp-ch2": {"folder": 1, "start": 22, "exercises": list(range(47, 51)), "solutions": (51, 69), "count": 24, "numbered": True},
-    "pp-ch3": {"folder": 2, "start": 70, "exercises": list(range(95, 99)), "solutions": (99, 117), "count": 24, "numbered": True},
-    "pp-ch4": {"folder": 3, "start": 118, "exercises": list(range(129, 133)), "solutions": (133, 151), "count": 24, "numbered": True},
-    "pp-ch5": {"folder": 4, "start": 152, "exercises": list(range(153, 178)), "solutions": (179, 306), "count": 150, "numbered": True},
+
+BOOKS = {
+    "positional-play": {
+        "pp-ch1": exercise_set(0, 12, (15, 15), (16, 21), 5, numbered=False),
+        "pp-ch2": exercise_set(1, 22, (47, 50), (51, 69), 24),
+        "pp-ch3": exercise_set(2, 70, (95, 98), (99, 117), 24),
+        "pp-ch4": exercise_set(3, 118, (129, 132), (133, 151), 24),
+        "pp-ch5": exercise_set(4, 152, (153, 177), (179, 306), 150),
+    },
+    "strategic-play": {
+        "sp-ch1": exercise_set(1, 34, (41, 45), (46, 91), 28),
+        "sp-ch2": exercise_set(2, 92, (99, 103), (104, 143), 26),
+        "sp-ch3": exercise_set(3, 144, (151, 154), (155, 193), 23),
+        "sp-ch4": exercise_set(4, 194, (205, 209), (210, 258), 28),
+        "sp-ch5": exercise_set(5, 260, (269, 271), (272, 302), 18),
+    },
 }
+LABELLED = {"positional-play"}
+ROOT = Path("tmp")
 
 HEADING = re.compile(r"^\W{0,2}(\d{1,3})\s*[.,]\s*[A-Z].*[a-z].*[-–—―]\s*[A-Z]")
 
@@ -96,21 +110,26 @@ def main() -> None:
     cli.add_argument("output")
     args = cli.parse_args()
 
+    global ROOT
     book = json.loads(Path(args.book).read_text(encoding="utf-8"))
+    sets = BOOKS[book["id"]]
+    ROOT = Path("tmp") / book["id"]
     document = pdfium.PdfDocument(args.source)
     ocr = RapidOCR()
     cache_path = ROOT / "fix" / "heading-ocr.json"
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache = json.loads(cache_path.read_text(encoding="utf-8")) if cache_path.exists() else {}
 
     records: dict[int, list[dict]] = {}
-    for spec in SETS.values():
+    for spec in sets.values():
         folder = spec["folder"]
         for record in json.loads((ROOT / f"chapter-{folder}" / "positions.json").read_text(encoding="utf-8"))["positions"]:
             records.setdefault(record["masterPDFPage"], []).append(dict(record, folder=folder))
 
     for chapter in book["chapters"]:
-        spec = SETS[chapter["id"]]
-        chapter["label"] = str(chapter["number"] - 1) if chapter["number"] > 1 else ""
+        spec = sets[chapter["id"]]
+        if book["id"] in LABELLED:
+            chapter["label"] = str(chapter["number"] - 1) if chapter["number"] > 1 else ""
         exercise_pages = set(spec["exercises"])
         first, last = spec["solutions"]
         exercises = [i for i in chapter["items"] if i["masterPDFPage"] in exercise_pages]
@@ -164,8 +183,11 @@ def main() -> None:
             if not chess.Board(entry["fen"]).is_valid():
                 print(f"{chapter['id']} exercise {number}: position is not legal: {entry['fen']}")
 
-        if chapter["id"] != "pp-ch5":
-            ids = {i["id"] for i in exercises}
+        ids = {i["id"] for i in exercises}
+        stray = [i["id"] for i in chapter["items"] if i["type"] == "puzzle" and i["id"] not in ids]
+        if stray:
+            raise SystemExit(f"{chapter['id']}: puzzles outside the exercise pages: {stray}")
+        if len(ids) != len(chapter["items"]):
             lessons = [i for i in chapter["items"] if i["id"] not in ids and not first <= i["masterPDFPage"] <= last]
             print(f"{chapter['id']}: {len(chapter['items'])} items -> {len(lessons)} lessons + {len(exercises)} exercises")
             chapter["items"] = lessons + exercises
