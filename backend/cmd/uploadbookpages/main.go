@@ -83,6 +83,8 @@ func main() {
 	chapters := flag.String("chapters", "", "directory with the local chapter-<n>.pdf files (required; nothing is downloaded)")
 	out := flag.String("out", "", "output directory (default ../tmp/book-pages/<book-id>)")
 	python := flag.String("python", "python", "Python with pymupdf, pypdfium2 and numpy installed")
+	only := flag.Int("chapter", 0, "do only this chapter number (default all)")
+	manifestOnly := flag.Bool("manifest-only", false, "with -apply, upload the page lists but not the page PDFs")
 	flag.Parse()
 	if flag.NArg() != 1 || *chapters == "" {
 		log.Fatal("usage: go run ./cmd/uploadbookpages [-apply] -chapters <dir> <book-id>")
@@ -110,6 +112,9 @@ func main() {
 
 	total, size := 0, 0
 	for _, chapter := range found.Chapters {
+		if *only != 0 && chapter.Number != *only {
+			continue
+		}
 		stem := filepath.Join(*out, fmt.Sprintf("chapter-%d", chapter.Number))
 		source := filepath.Join(*chapters, fmt.Sprintf("chapter-%d.pdf", chapter.Number))
 		split := exec.CommandContext(ctx, *python, filepath.Join("..", "tools", "book-board-parser", "split_book_pages.py"), source, stem)
@@ -136,7 +141,7 @@ func main() {
 			if !ok {
 				log.Fatalf("no object key for chapter %s page %d", chapter.ID, page)
 			}
-			if *apply {
+			if *apply && !*manifestOnly {
 				upload(ctx, b2, objectKey, "application/pdf", data)
 			}
 			total++

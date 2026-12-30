@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { getBook, getBookProgress, getWoodpeckerState, listBooks } from '@/lib/api/client'
 import type { BookSummary } from '@/lib/books/types'
+import { chapterTitle } from '@/lib/books/chapterTitle'
 import { runProgress } from '@/components/woodpecker/format'
 import { readLastStudied, writeLastStudied } from '@/lib/books/lastStudied'
 
@@ -230,7 +231,7 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
         }
         for (const chapter of book?.chapters ?? []) {
           if (chapter.name.toLowerCase().includes(needle)) {
-            searchResults.push({ key: `${entry.id}/${chapter.id}`, bookId: entry.id, chapterId: chapter.id, category: group.name, title: `${chapter.number}. ${chapter.name}`, detail: entry.title })
+            searchResults.push({ key: `${entry.id}/${chapter.id}`, bookId: entry.id, chapterId: chapter.id, category: group.name, title: chapterTitle(chapter), detail: entry.title })
           }
         }
       }
@@ -249,7 +250,7 @@ export default function BookPicker({ onStart, starting, startError }: Props) {
         >
           {selected.chapters.map((ch) => (
             <option key={ch.id} value={ch.id}>
-              {completedChapterIds.has(ch.id) ? '✓ ' : ''}{ch.number}. {ch.name} — {chapterProgress[ch.id]?.done ?? 0}/{chapterProgress[ch.id]?.total ?? ch.itemCount}
+              {completedChapterIds.has(ch.id) ? '✓ ' : ''}{chapterTitle(ch)} — {chapterProgress[ch.id]?.done ?? 0}/{chapterProgress[ch.id]?.total ?? ch.itemCount}
             </option>
           ))}
         </select>

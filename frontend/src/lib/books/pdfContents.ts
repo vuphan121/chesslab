@@ -1,4 +1,5 @@
 import type { BookPdfSection } from '@/lib/api/client'
+import { chapterTitle } from './chapterTitle'
 import type { BookSummary } from './types'
 
 export interface PdfEntry {
@@ -18,7 +19,7 @@ export function buildPdfContents(book: BookSummary, sections: BookPdfSection[]):
   const entries = slots.flatMap((number): PdfEntry[] => [
     ...book.chapters
       .filter((chapter) => chapter.number === number)
-      .map((chapter): PdfEntry => ({ id: chapter.id, kind: 'chapter', sourceId: chapter.id, label: `${chapter.number}. ${chapter.name}` })),
+      .map((chapter): PdfEntry => ({ id: chapter.id, kind: 'chapter', sourceId: chapter.id, label: chapterTitle(chapter) })),
     ...sections
       .filter((section) => section.afterChapter === number)
       .map((section): PdfEntry => ({ id: `section:${section.key}`, kind: 'section', sourceId: section.key, label: section.title })),

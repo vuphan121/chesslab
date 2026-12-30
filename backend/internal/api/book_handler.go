@@ -11,8 +11,9 @@ import (
 type BookChapterSummaryJSON struct {
 	ID        string `json:"id"`
 	Number    int    `json:"number"`
-	Name      string `json:"name"`
-	ItemCount int    `json:"itemCount"`
+	Name      string  `json:"name"`
+	Label     *string `json:"label,omitempty"`
+	ItemCount int     `json:"itemCount"`
 }
 
 type BookSummaryJSON struct {
@@ -105,7 +106,7 @@ func toBookSummary(b *book.Book) BookSummaryJSON {
 	total := 0
 	for _, ch := range b.Chapters {
 		chapters = append(chapters, BookChapterSummaryJSON{
-			ID: ch.ID, Number: ch.Number, Name: ch.Name, ItemCount: len(ch.Items),
+			ID: ch.ID, Number: ch.Number, Name: ch.Name, Label: ch.Label, ItemCount: len(ch.Items),
 		})
 		total += len(ch.Items)
 	}

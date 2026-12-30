@@ -30,8 +30,9 @@ type Item struct {
 type Chapter struct {
 	ID     string `json:"id"`
 	Number int    `json:"number"`
-	Name   string `json:"name"`
-	Items  []Item `json:"items"`
+	Name   string  `json:"name"`
+	Label  *string `json:"label,omitempty"`
+	Items  []Item  `json:"items"`
 }
 
 type Book struct {

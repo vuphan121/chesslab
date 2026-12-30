@@ -30,7 +30,7 @@ CHAPTERS: dict[int, tuple[str, int, int]] = {
     2: ("Pieces", 70, 117),
     3: ("Prophylaxis", 118, 151),
     4: ("Exercises", 152, 177),
-    5: ("Solutions", 178, 309),
+    5: ("Solutions", 178, 306),
 }
 
 

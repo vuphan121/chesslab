@@ -38,6 +38,7 @@ export interface BookChapter {
   id: string
   number: number
   name: string
+  label?: string
   items: BookItem[]
 }
 
@@ -52,6 +53,7 @@ export interface BookChapterSummary {
   id: string
   number: number
   name: string
+  label?: string
   itemCount: number
 }
 
