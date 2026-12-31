@@ -1,1 +1,1 @@
-export const GAME_LESSON_BOOKS = new Set(['positional-play', 'strategic-play'])
+export const GAME_LESSON_BOOKS = new Set(['positional-play', 'strategic-play', 'attack-and-defence'])
