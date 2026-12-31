@@ -13,8 +13,10 @@ import { autoAnalysisSettings, useEngineSettings } from '@/lib/engine/settings'
 import { MoveEvaluator } from '@/lib/engine/moveEval'
 import { lookupEval } from '@/lib/lichess/lookup'
 import type { Book, BookItem, LineNote } from '@/lib/books/types'
+import { GAME_LESSON_BOOKS } from '@/lib/books/gameLessonBooks'
+import { readLastItem } from '@/lib/books/lastStudied'
 
-const STANDARD_START_BOOKS = new Set(['chess-structures', 'chess-imbalances', 'positional-play', 'strategic-play'])
+const STANDARD_START_BOOKS = new Set(['chess-structures', 'chess-imbalances', ...GAME_LESSON_BOOKS])
 
 function toBoardState(gs: GameState, selectedSquare: Square | null): BoardState {
   const pieces: BoardState['pieces'] = {}
@@ -357,7 +359,8 @@ export function useBookStudySession() {
           return
         }
         const chapter = chapterId ? b.chapters.find((c) => c.id === chapterId) : undefined
-        const startItem = items.find((it) => it.id === itemId) ?? (chapter && chapter.items.length > 0 ? chapter.items[0] : items[0])
+        const rememberedId = chapter ? readLastItem(b.id, chapter.id) : null
+        const startItem = items.find((it) => it.id === itemId) ?? chapter?.items.find((it) => it.id === rememberedId) ?? chapter?.items[0] ?? items[0]
         const startIndex = Math.max(0, items.findIndex((it) => it.id === startItem.id))
         setFlatIndex(startIndex)
 

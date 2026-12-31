@@ -11,6 +11,8 @@ import BookLineView from '@/components/book/BookLineView'
 import EvalBar from '@/components/analysis/EvalBar'
 import MaterialCorners, { MATERIAL_CORNERS_WIDTH } from '@/components/board/MaterialCorners'
 import ChapterSections from '@/components/book/ChapterSections'
+import ChapterDropdown from '@/components/book/ChapterDropdown'
+import { GAME_LESSON_BOOKS } from '@/lib/books/gameLessonBooks'
 import BookPDFViewer from '@/components/book/BookPDFViewer'
 import BookPageImage from '@/components/book/BookPageImage'
 import BookPageReader from '@/components/book/BookPageReader'
@@ -18,7 +20,7 @@ import { useBookDrill } from '@/hooks/useBookDrill'
 import { useBookStudySession } from '@/hooks/useBookStudySession'
 import { useViewportWidth, useViewportHeight, clamp } from '@/hooks/useViewportWidth'
 import { sourcePageForItem } from '@/lib/books/sourcePages'
-import { writeLastStudied } from '@/lib/books/lastStudied'
+import { writeLastItem, writeLastStudied } from '@/lib/books/lastStudied'
 
 const DESKTOP_SQUARE_SIZE = 72
 const SECTIONS_WIDTH = 190
@@ -50,6 +52,9 @@ export default function BookStudyPage() {
   useEffect(() => {
     if (studiedBookId && studiedChapterId) writeLastStudied(studiedBookId, studiedChapterId)
   }, [studiedBookId, studiedChapterId])
+  useEffect(() => {
+    if (studiedBookId && studiedChapterId && currentItemId) writeLastItem(studiedBookId, studiedChapterId, currentItemId)
+  }, [studiedBookId, studiedChapterId, currentItemId])
   const [urlReady, setUrlReady] = useState(false)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -104,6 +109,7 @@ export default function BookStudyPage() {
   const sourcePage = current ? (viewSolution && current.item.solutionPage ? current.item.solutionPage : sourcePageForItem(book?.id ?? '', current.item.id, current.item.sourcePage)) : undefined
   const exercisePage = book?.author === 'Jacob Aagaard' && current?.item.type === 'puzzle' ? sourcePage : undefined
   const chapterStartIndex = current ? flatItems.findIndex((f) => f.chapterId === current.chapterId) : 0
+  const usesDropdown = GAME_LESSON_BOOKS.has(book?.id ?? '')
   const analysisMoves = arrowShapes(
     (analysis?.lines ?? []).map((line) => ({ uci: line.uciMoves?.[0], score: line.score, mate: line.mate })),
     boardState?.turn ?? 'w',
@@ -153,8 +159,12 @@ export default function BookStudyPage() {
       </div>
       <div style={{ ...topWrap, background: '#e8e8e6', marginTop: 0 }}>
         <div style={{ display: 'grid', gridTemplateColumns: isNarrow ? '1fr' : sidebarsHidden ? `${centerWidth}px` : `${SECTIONS_WIDTH}px ${centerWidth}px ${PDF_WIDTH}px`, gap: COLUMN_GAP, alignItems: 'stretch', paddingLeft: sidebarsHidden && !isNarrow ? sideExtras : 0 }}>
-          {!(sidebarsHidden && !isNarrow) && <aside style={{ height: isNarrow ? 260 : frameHeight, minHeight: 0, order: isNarrow ? 1 : undefined, display: 'flex', flexDirection: 'column' }}>
-            <ChapterSections items={chapterItems} startIndex={chapterStartIndex} activeItemId={current.item.id} completedItemIds={completedItemIds} busy={busy} onSelect={goToIndex} />
+          {!(sidebarsHidden && !isNarrow) && <aside style={{ height: usesDropdown ? undefined : isNarrow ? 260 : frameHeight, minHeight: 0, order: isNarrow ? 1 : undefined, display: 'flex', flexDirection: 'column' }}>
+            {usesDropdown ? (
+              <ChapterDropdown key={current.chapterId} items={chapterItems} startIndex={chapterStartIndex} activeItemId={current.item.id} completedItemIds={completedItemIds} busy={busy} onSelect={goToIndex} />
+            ) : (
+              <ChapterSections items={chapterItems} startIndex={chapterStartIndex} activeItemId={current.item.id} completedItemIds={completedItemIds} busy={busy} onSelect={goToIndex} />
+            )}
           </aside>}
 
           <section style={{ width: isNarrow ? '100%' : centerWidth, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-start', order: isNarrow ? 2 : undefined }}>
