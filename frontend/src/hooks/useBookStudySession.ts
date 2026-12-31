@@ -14,7 +14,7 @@ import { MoveEvaluator } from '@/lib/engine/moveEval'
 import { lookupEval } from '@/lib/lichess/lookup'
 import type { Book, BookItem, LineNote } from '@/lib/books/types'
 
-const STANDARD_START_BOOKS = new Set(['chess-structures', 'chess-imbalances'])
+const STANDARD_START_BOOKS = new Set(['chess-structures', 'chess-imbalances', 'positional-play', 'strategic-play'])
 
 function toBoardState(gs: GameState, selectedSquare: Square | null): BoardState {
   const pieces: BoardState['pieces'] = {}
