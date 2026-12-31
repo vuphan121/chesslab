@@ -1,6 +1,6 @@
 import type { BookItem } from '@/lib/books/types'
 
-const LONG_SURNAMES = ['Vallejo Pons', 'Salgado Lopez', 'Dominguez Perez', 'Yu Yangyi']
+const LONG_SURNAMES = ['Vallejo Pons', 'Salgado Lopez', 'Dominguez Perez', 'Yu Yangyi', 'Zhao Jun', 'Ni Hua', 'Liu Qingnan', 'Xiu Deshun', 'Bu Xiangzhi', 'Suri Vaibhav']
 
 function surname(name: string): string {
   const long = LONG_SURNAMES.find((known) => name.endsWith(known))
